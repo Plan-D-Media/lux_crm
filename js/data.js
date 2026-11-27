@@ -1,0 +1,424 @@
+/* ===========================================================================
+   Lux HQ Channel CRM — mock data
+   Every ID, name, amount and status below is taken from the final retailer /
+   distributor flow screens (see FLOW_NOTES.md) so one order can be traced end
+   to end across the three apps.
+   =========================================================================== */
+
+var LUX_SEED = (function () {
+
+  /* ---------------------------------------------------------------- brands */
+  var BRANDS = ['Lux Cozi', 'Lux Venus', 'Lux Thermals', 'ONN', 'GenX'];
+
+  /* -------------------------------------------------------------- products */
+  /* Distributor pricing = per piece (Authorised Brand Catalogue screen).
+     Retailer pricing   = per pack  (Retailer catalogue screens).           */
+  var PRODUCTS = [
+    { sku: 'LV1001', name: 'LUX Classic Vest',    brand: 'Lux Cozi',     category: 'Innerwear', pack: 6,  pricePc: 600 },
+    { sku: 'LV1002', name: 'LUX Premium Vest',    brand: 'Lux Cozi',     category: 'Innerwear', pack: 6,  pricePc: 650 },
+    { sku: 'LV1003', name: 'LUX Super Soft Vest', brand: 'Lux Cozi',     category: 'Innerwear', pack: 6,  pricePc: 700 },
+    { sku: 'LB2001', name: 'LUX Premium Brief',   brand: 'Lux Venus',    category: 'Innerwear', pack: 6,  pricePc: 583.333 },
+    { sku: 'LB2002', name: 'LUX Comfort Trunk',   brand: 'Lux Venus',    category: 'Innerwear', pack: 6,  pricePc: 633.333 },
+    { sku: 'TH4001', name: 'LUX Thermal Top',     brand: 'Lux Thermals', category: 'Thermals',  pack: 2,  pricePc: 1300 },
+    { sku: 'TH4002', name: 'LUX Thermal Bottom',  brand: 'Lux Thermals', category: 'Thermals',  pack: 2,  pricePc: 1200 },
+    { sku: 'TS3001', name: 'LUX Cotton T-Shirt',  brand: 'ONN',          category: 'T-Shirts',  pack: 6,  pricePc: 500 },
+    { sku: 'TS3002', name: 'LUX Polo T-Shirt',    brand: 'ONN',          category: 'T-Shirts',  pack: 6,  pricePc: 750 },
+    { sku: 'SK5001', name: 'LUX Everyday Socks',  brand: 'GenX',         category: 'Socks',     pack: 6,  pricePc: 150 },
+    /* SKUs as the retailer app shows them (pack pricing) */
+    { sku: 'LUX-V1001', name: 'Lux Cozi Classic Vest', brand: 'Lux Cozi',  category: 'Innerwear', pack: 10, pricePack: 1000 },
+    { sku: 'LUX-V1024', name: 'Lux Cozi Premium Vest', brand: 'Lux Cozi',  category: 'Innerwear', pack: 10, pricePack: 1250 },
+    { sku: 'LUX-V1101', name: 'Lux Cozi Active Vest',  brand: 'Lux Cozi',  category: 'Innerwear', pack: 10, pricePack: 1100 },
+    { sku: 'LUX-B2040', name: 'Lux Venus Cotton Brief',brand: 'Lux Venus', category: 'Innerwear', pack: 12, pricePack: 1080 },
+    { sku: 'LUX-T3012', name: 'ONN Crew Neck T-Shirt', brand: 'ONN',       category: 'T-Shirts',  pack: 6,  pricePack: 1500 }
+  ];
+
+  /* ---------------------------------------------------------- distributors */
+  var DISTRIBUTORS = [
+    {
+      id: 'LX-D-78231', name: 'Eastern Distributors', city: 'Kolkata', state: 'West Bengal',
+      owner: 'Subhash Agarwal', mobile: '+91 98341 00021', gstin: '19ABCDE1234F1Z5',
+      warehouse: 'Kolkata Central Warehouse · Kolkata 700001',
+      status: 'Active', since: '12 Mar 2019',
+      creditLimit: 500000, outstanding: 460000,
+      monthSales: 620000, monthQty: 10814, monthTarget: 800000,
+      brands: ['Lux Cozi', 'Lux Venus', 'Lux Thermals', 'ONN'],
+      zoneRank: 12, zone: 'East',
+      tier: 'Silver', points: 6420, pointsToNextTier: 1580,
+      appNetwork: { total: 50, active: 42, lowActivity: 7, pending: 1 },
+      invites: { sent: 12, accepted: 8, pending: 3, expired: 1, channel: 'WhatsApp · Link · QR' },
+      trend: [410000, 370000, 320000, 530000, 480000, 620000]
+    },
+    {
+      id: 'LX-D-78244', name: 'Howrah Hosiery Agencies', city: 'Howrah', state: 'West Bengal',
+      owner: 'Pradip Saha', mobile: '+91 98302 41188', gstin: '19FGHIJ5678K1Z2',
+      warehouse: 'Bally Depot · Howrah 711201',
+      status: 'Active', since: '04 Aug 2020',
+      creditLimit: 350000, outstanding: 192500,
+      monthSales: 169600, monthQty: 3420, monthTarget: 250000,
+      brands: ['Lux Cozi', 'Lux Venus'],
+      zoneRank: 19, zone: 'East',
+      tier: 'Silver', points: 3180, pointsToNextTier: 4820,
+      appNetwork: { total: 21, active: 17, lowActivity: 3, pending: 1 },
+      invites: { sent: 7, accepted: 4, pending: 2, expired: 1, channel: 'WhatsApp · QR' },
+      trend: [120000, 141000, 158000, 134000, 162000, 169600]
+    },
+    {
+      id: 'LX-D-78256', name: 'Siliguri Trade Links', city: 'Siliguri', state: 'West Bengal',
+      owner: 'Nirmal Chettri', mobile: '+91 94340 77512', gstin: '19KLMNO9012P1Z7',
+      warehouse: 'Hill Cart Road Godown · Siliguri 734001',
+      status: 'Active', since: '21 Jan 2021',
+      creditLimit: 300000, outstanding: 241000,
+      monthSales: 175000, monthQty: 2960, monthTarget: 240000,
+      brands: ['Lux Cozi', 'Lux Thermals'],
+      zoneRank: 8, zone: 'East',
+      tier: 'Gold', points: 4760, pointsToNextTier: 3240,
+      appNetwork: { total: 14, active: 12, lowActivity: 2, pending: 0 },
+      invites: { sent: 9, accepted: 6, pending: 2, expired: 1, channel: 'Link · QR' },
+      trend: [98000, 126000, 149000, 161000, 158000, 175000]
+    },
+    {
+      id: 'LX-D-78263', name: 'Patna Garment Distributors', city: 'Patna', state: 'Bihar',
+      owner: 'Anil Kumar Singh', mobile: '+91 90310 55806', gstin: '10PQRST3456U1Z9',
+      warehouse: 'Kankarbagh Warehouse · Patna 800020',
+      status: 'Active', since: '09 Nov 2018',
+      creditLimit: 400000, outstanding: 110000,
+      monthSales: 110000, monthQty: 2180, monthTarget: 300000,
+      brands: ['Lux Cozi', 'ONN', 'GenX'],
+      zoneRank: 5, zone: 'East',
+      tier: 'Gold', points: 5310, pointsToNextTier: 2690,
+      appNetwork: { total: 18, active: 15, lowActivity: 2, pending: 1 },
+      invites: { sent: 11, accepted: 9, pending: 1, expired: 1, channel: 'WhatsApp · Link' },
+      trend: [181000, 164000, 142000, 195000, 173000, 110000]
+    },
+    {
+      id: 'LX-D-78271', name: 'Ranchi Apparel Hub', city: 'Ranchi', state: 'Jharkhand',
+      owner: 'Vivek Mahto', mobile: '+91 89870 21453', gstin: '20VWXYZ7890A1Z4',
+      warehouse: 'Main Road Store · Ranchi 834001',
+      status: 'On hold', since: '30 Jun 2022',
+      creditLimit: 200000, outstanding: 186500,
+      monthSales: 58500, monthQty: 1120, monthTarget: 150000,
+      brands: ['Lux Cozi'],
+      zoneRank: 27, zone: 'East',
+      tier: 'Silver', points: 1240, pointsToNextTier: 6760,
+      appNetwork: { total: 9, active: 6, lowActivity: 2, pending: 1 },
+      invites: { sent: 5, accepted: 2, pending: 2, expired: 1, channel: 'WhatsApp' },
+      trend: [71000, 68000, 59000, 83000, 64000, 58500]
+    }
+  ];
+
+  /* -------------------------------------------------------------- retailers
+     Lux HQ sees the FULL mobile number. The distributor app shows the same
+     number masked (+91 98••••••21) — `maskedDemo` keeps that visible so the
+     client can see the difference.                                          */
+  var RETAILERS = [
+    { id: 'R-10025', shop: 'Rahul Stores',           area: '12 Bentinck Street, Burrabazar, Kolkata', city: 'Kolkata', phone: '+91 98765 43210', owner: 'Rahul Agarwal',  distributorId: 'LX-D-78231', tier: 'Gold',     points: 4820, lastOrder: '18 Jun 2025', status: 'Active',  joined: '08 Feb 2023', note: 'Retailer-app persona (code LX-D-10025 in the app).' },
+    { id: 'R-10031', shop: 'Rahul Retail Store',     area: 'Burrabazar, Kolkata',        city: 'Kolkata',   phone: '+91 98341 00221', owner: 'Rahul Poddar',    distributorId: 'LX-D-78231', tier: 'Gold',     points: 3640, lastOrder: '27 Nov 2026', status: 'Active',  joined: '19 Apr 2022' },
+    { id: 'R-10042', shop: 'New Style Garments',     area: 'Howrah, West Bengal',        city: 'Howrah',    phone: '+91 98301 77412', owner: 'Sanjay Dutta',    distributorId: 'LX-D-78231', tier: 'Gold',     points: 2980, lastOrder: '26 Nov 2026', status: 'Active',  joined: '02 Sep 2022' },
+    { id: 'R-10055', shop: 'City Wear',              area: 'Salt Lake, Kolkata',         city: 'Kolkata',   phone: '+91 90073 22815', owner: 'Meera Banerjee',  distributorId: 'LX-D-78231', tier: 'Silver',   points: 2140, lastOrder: '26 Nov 2026', status: 'Active',  joined: '14 Jan 2023' },
+    { id: 'R-10068', shop: 'Bharat Traders',         area: 'Park Street, Kolkata',       city: 'Kolkata',   phone: '+91 98300 54119', owner: 'Imran Shaikh',    distributorId: 'LX-D-78231', tier: '—',        points: 0,    lastOrder: '—',           status: 'Pending', joined: '26 Nov 2026' },
+    { id: 'R-10073', shop: 'Eastern Fashion House',  area: 'Gariahat, Kolkata',          city: 'Kolkata',   phone: '+91 98318 60204', owner: 'Debjani Roy',     distributorId: 'LX-D-78231', tier: 'Silver',   points: 1760, lastOrder: '18 Nov 2025', status: 'Active',  joined: '27 Jul 2021' },
+    { id: 'R-10081', shop: 'Family Fashion',         area: 'Behala, Kolkata',            city: 'Kolkata',   phone: '+91 98045 11937', owner: 'Tapas Ghosh',     distributorId: 'LX-D-78231', tier: 'Silver',   points: 1520, lastOrder: '18 Nov 2025', status: 'Active',  joined: '11 Oct 2021' },
+    { id: 'R-10090', shop: 'Roshan Garments',        area: 'Shyambazar, Kolkata',        city: 'Kolkata',   phone: '+91 98363 71008', owner: 'Roshan Kedia',    distributorId: 'LX-D-78231', tier: 'Silver',   points: 1180, lastOrder: '27 Nov 2026', status: 'Active',  joined: '05 Mar 2024' },
+    { id: 'R-10104', shop: 'Maa Tara Vastralaya',    area: 'Bally, Howrah',              city: 'Howrah',    phone: '+91 98307 44520', owner: 'Bikash Pal',      distributorId: 'LX-D-78244', tier: 'Gold',     points: 3310, lastOrder: '24 Nov 2026', status: 'Active',  joined: '18 Dec 2020' },
+    { id: 'R-10112', shop: 'Shree Hosiery Mart',     area: 'Shibpur, Howrah',            city: 'Howrah',    phone: '+91 98363 20991', owner: 'Nitin Jaiswal',   distributorId: 'LX-D-78244', tier: 'Silver',   points: 1940, lastOrder: '24 Nov 2026', status: 'Active',  joined: '03 May 2022' },
+    { id: 'R-10119', shop: 'Netaji Garments',        area: 'Liluah, Howrah',             city: 'Howrah',    phone: '+91 97480 30117', owner: 'Ashim Das',       distributorId: 'LX-D-78244', tier: 'Silver',   points: 1120, lastOrder: '24 Nov 2026', status: 'Low activity', joined: '22 Nov 2023' },
+    { id: 'R-10127', shop: 'Himalaya Hosiery',       area: 'Hill Cart Road, Siliguri',   city: 'Siliguri',  phone: '+91 94341 90882', owner: 'Prakash Rai',     distributorId: 'LX-D-78256', tier: 'Platinum', points: 7420, lastOrder: '25 Nov 2026', status: 'Active',  joined: '16 Feb 2020' },
+    { id: 'R-10135', shop: 'Teesta Garment Store',   area: 'Jalpaiguri, West Bengal',    city: 'Jalpaiguri',phone: '+91 90026 14473', owner: 'Sumita Barman',   distributorId: 'LX-D-78256', tier: 'Silver',   points: 1680, lastOrder: '25 Nov 2026', status: 'Active',  joined: '20 Nov 2026' },
+    { id: 'R-10142', shop: 'Ganga Fashion Point',    area: 'Boring Road, Patna',         city: 'Patna',     phone: '+91 90311 76240', owner: 'Rakesh Prasad',   distributorId: 'LX-D-78263', tier: 'Gold',     points: 3060, lastOrder: '20 Nov 2026', status: 'Active',  joined: '07 Jun 2021' },
+    { id: 'R-10150', shop: 'Patna Hosiery Centre',   area: 'Kankarbagh, Patna',          city: 'Patna',     phone: '+91 86303 55218', owner: 'Sunita Devi',     distributorId: 'LX-D-78263', tier: 'Silver',   points: 1430, lastOrder: '20 Nov 2026', status: 'Active',  joined: '29 Aug 2023' },
+    { id: 'R-10158', shop: 'Jharkhand Trade House',  area: 'Main Road, Ranchi',          city: 'Ranchi',    phone: '+91 89871 04336', owner: 'Manoj Oraon',     distributorId: 'LX-D-78271', tier: 'Silver',   points: 980,  lastOrder: '26 Nov 2026', status: 'Low activity', joined: '13 Jan 2024' }
+  ];
+
+  /* --------------------------------------------------------- retailer orders
+     status: placed | accepted | merged (then it follows its consolidated
+     order: dispatched / delivered)                                          */
+  var RETAILER_ORDERS = [
+    /* --- merged into LUX-D-78231 (the flow's live consolidated order) --- */
+    { id: 'D-3245', retailerId: 'R-10031', distributorId: 'LX-D-78231', date: '27 Nov 2026', time: '10:24 AM', value: 300000, qty: 500, status: 'merged', consolidatedId: 'LUX-D-78231', payment: 'Credit Limit',
+      items: [ { sku: 'LV1001', name: 'LUX Classic Vest', size: 'S', packs: 84, qty: 500, value: 300000 } ] },
+    { id: 'D-3246', retailerId: 'R-10090', distributorId: 'LX-D-78231', date: '27 Nov 2026', time: '10:51 AM', value: 60000, qty: 100, status: 'merged', consolidatedId: 'LUX-D-78231', payment: 'Cash on Delivery',
+      items: [ { sku: 'LV1001', name: 'LUX Classic Vest', size: 'Size not supplied', packs: 17, qty: 100, value: 60000 } ] },
+
+    /* --- not yet merged --- */
+    { id: 'D-3262', retailerId: 'R-10055', distributorId: 'LX-D-78231', date: '26 Nov 2026', time: '04:12 PM', value: 18900, qty: 30, status: 'placed', consolidatedId: null, payment: 'Cash on Delivery',
+      items: [ { sku: 'LV1002', name: 'LUX Premium Vest', size: 'M', packs: 5, qty: 30, value: 19500 } ] },
+    { id: 'D-3264', retailerId: 'R-10042', distributorId: 'LX-D-78231', date: '26 Nov 2026', time: '06:40 PM', value: 24750, qty: 45, status: 'accepted', consolidatedId: null, payment: 'Pay Later',
+      items: [ { sku: 'LB2001', name: 'LUX Premium Brief', size: 'L', packs: 8, qty: 45, value: 26250 } ] },
+
+    /* --- merged into LUX-D-78212 (Dec 2025 cycle, ₹1,09,000) --- */
+    { id: 'D-3238', retailerId: 'R-10031', distributorId: 'LX-D-78231', date: '12 Dec 2025', time: '10:24 AM', value: 48500, qty: 70, status: 'merged', consolidatedId: 'LUX-D-78212', payment: 'Credit Limit',
+      items: [
+        { sku: 'LV1001', name: 'LUX Classic Vest',  size: 'S', packs: 5, qty: 30, value: 18000 },
+        { sku: 'LB2001', name: 'LUX Premium Brief', size: 'M', packs: 5, qty: 30, value: 17500 },
+        { sku: 'TH4001', name: 'LUX Thermal Top',   size: 'L', packs: 5, qty: 10, value: 13000 }
+      ] },
+    { id: 'D-3239', retailerId: 'R-10042', distributorId: 'LX-D-78231', date: '11 Dec 2025', time: '12:05 PM', value: 32900, qty: 137, status: 'merged', consolidatedId: 'LUX-D-78212', payment: 'Cash on Delivery',
+      items: [ { sku: 'TS3001', name: 'LUX Cotton T-Shirt', size: 'M', packs: 23, qty: 137, value: 32900 } ] },
+    { id: 'D-3240', retailerId: 'R-10055', distributorId: 'LX-D-78231', date: '10 Dec 2025', time: '09:38 AM', value: 27600, qty: 154, status: 'merged', consolidatedId: 'LUX-D-78212', payment: 'Pay by Cheque',
+      items: [ { sku: 'SK5001', name: 'LUX Everyday Socks', size: 'L', packs: 26, qty: 154, value: 23100 } ] },
+
+    /* --- merged into LUX-D-78184 --- */
+    { id: 'D-3201', retailerId: 'R-10031', distributorId: 'LX-D-78231', date: '18 Nov 2025', time: '11:10 AM', value: 39770, qty: 58, status: 'merged', consolidatedId: 'LUX-D-78184', payment: 'Credit Limit',
+      items: [ { sku: 'TH4002', name: 'LUX Thermal Bottom', size: 'L', packs: 29, qty: 58, value: 69600 } ] },
+    { id: 'D-3203', retailerId: 'R-10073', distributorId: 'LX-D-78231', date: '17 Nov 2025', time: '03:22 PM', value: 16000, qty: 188, status: 'merged', consolidatedId: 'LUX-D-78184', payment: 'Cash on Delivery',
+      items: [ { sku: 'SK5001', name: 'LUX Everyday Socks', size: 'M', packs: 32, qty: 188, value: 28200 } ] },
+    { id: 'D-3205', retailerId: 'R-10081', distributorId: 'LX-D-78231', date: '16 Nov 2025', time: '10:02 AM', value: 14000, qty: 273, status: 'merged', consolidatedId: 'LUX-D-78184', payment: 'Cash on Delivery',
+      items: [ { sku: 'SK5001', name: 'LUX Everyday Socks', size: 'S', packs: 46, qty: 273, value: 40950 } ] },
+
+    /* --- merged into LUX-D-78122 --- */
+    { id: 'D-3166', retailerId: 'R-10031', distributorId: 'LX-D-78231', date: '22 Oct 2025', time: '02:48 PM', value: 32980, qty: 48, status: 'merged', consolidatedId: 'LUX-D-78122', payment: 'Credit Limit',
+      items: [ { sku: 'LV1003', name: 'LUX Super Soft Vest', size: 'M', packs: 8, qty: 48, value: 33600 } ] },
+    { id: 'D-3168', retailerId: 'R-10090', distributorId: 'LX-D-78231', date: '21 Oct 2025', time: '05:14 PM', value: 21450, qty: 36, status: 'merged', consolidatedId: 'LUX-D-78122', payment: 'Cash on Delivery',
+      items: [ { sku: 'LB2002', name: 'LUX Comfort Trunk', size: 'L', packs: 6, qty: 36, value: 22800 } ] },
+
+    /* --- Howrah Hosiery Agencies → LUX-D-78302 --- */
+    { id: 'D-4112', retailerId: 'R-10104', distributorId: 'LX-D-78244', date: '24 Nov 2026', time: '09:15 AM', value: 86400, qty: 144, status: 'merged', consolidatedId: 'LUX-D-78302', payment: 'Credit Limit',
+      items: [ { sku: 'LV1001', name: 'LUX Classic Vest', size: 'M', packs: 24, qty: 144, value: 86400 } ] },
+    { id: 'D-4115', retailerId: 'R-10112', distributorId: 'LX-D-78244', date: '24 Nov 2026', time: '11:40 AM', value: 52000, qty: 80, status: 'merged', consolidatedId: 'LUX-D-78302', payment: 'Cash on Delivery',
+      items: [ { sku: 'LV1002', name: 'LUX Premium Vest', size: 'L', packs: 14, qty: 80, value: 52000 } ] },
+    { id: 'D-4118', retailerId: 'R-10119', distributorId: 'LX-D-78244', date: '23 Nov 2026', time: '04:05 PM', value: 31200, qty: 48, status: 'merged', consolidatedId: 'LUX-D-78302', payment: 'Pay Later',
+      items: [ { sku: 'LB2001', name: 'LUX Premium Brief', size: 'S', packs: 8, qty: 48, value: 28000 } ] },
+
+    /* --- Siliguri Trade Links → LUX-D-78315 --- */
+    { id: 'D-5021', retailerId: 'R-10127', distributorId: 'LX-D-78256', date: '25 Nov 2026', time: '10:30 AM', value: 130000, qty: 100, status: 'merged', consolidatedId: 'LUX-D-78315', payment: 'Credit Limit',
+      items: [ { sku: 'TH4001', name: 'LUX Thermal Top', size: 'L', packs: 50, qty: 100, value: 130000 } ] },
+    { id: 'D-5024', retailerId: 'R-10135', distributorId: 'LX-D-78256', date: '25 Nov 2026', time: '01:55 PM', value: 45000, qty: 60, status: 'merged', consolidatedId: 'LUX-D-78315', payment: 'Cash on Delivery',
+      items: [ { sku: 'TH4002', name: 'LUX Thermal Bottom', size: 'M', packs: 30, qty: 60, value: 72000 } ] },
+
+    /* --- Patna Garment Distributors → LUX-D-78328 --- */
+    { id: 'D-6007', retailerId: 'R-10142', distributorId: 'LX-D-78263', date: '20 Nov 2026', time: '09:48 AM', value: 72000, qty: 120, status: 'merged', consolidatedId: 'LUX-D-78328', payment: 'Credit Limit',
+      items: [ { sku: 'LV1001', name: 'LUX Classic Vest', size: 'L', packs: 20, qty: 120, value: 72000 } ] },
+    { id: 'D-6011', retailerId: 'R-10150', distributorId: 'LX-D-78263', date: '20 Nov 2026', time: '03:30 PM', value: 38000, qty: 76, status: 'merged', consolidatedId: 'LUX-D-78328', payment: 'Cash on Delivery',
+      items: [ { sku: 'TS3002', name: 'LUX Polo T-Shirt', size: 'M', packs: 13, qty: 76, value: 57000 } ] },
+
+    /* --- Ranchi Apparel Hub → LUX-D-78341 --- */
+    { id: 'D-7004', retailerId: 'R-10158', distributorId: 'LX-D-78271', date: '26 Nov 2026', time: '12:20 PM', value: 58500, qty: 90, status: 'merged', consolidatedId: 'LUX-D-78341', payment: 'Pay by Cheque',
+      items: [ { sku: 'LV1002', name: 'LUX Premium Vest', size: 'M', packs: 15, qty: 90, value: 58500 } ] },
+
+    /* --- Rahul Stores: the retailer app's own order history --- */
+    { id: 'LX-ORD-786317', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '18 Jun 2025', time: '10:04 AM', value: 190000, qty: 190, status: 'merged', consolidatedId: 'LUX-D-78077', payment: 'Cash on Delivery',
+      items: [ { sku: 'LUX-V1001', name: 'Lux Cozi Classic Vest', size: 'S 40 · M 50 · L 100', packs: 19, qty: 190, value: 190000 } ] },
+    { id: 'LX-785432', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '18 Jun 2025', time: '09:12 AM', value: 10000, qty: 10, status: 'merged', consolidatedId: 'LUX-D-78077', payment: 'Credit Limit',
+      items: [ { sku: 'LUX-V1001', name: 'Lux Cozi Classic Vest', size: 'M', packs: 1, qty: 10, value: 10000 } ] },
+    { id: 'LX-784901', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '10 Jun 2025', time: '11:26 AM', value: 8420, qty: 8, status: 'merged', consolidatedId: 'LUX-D-78042', payment: 'Cash on Delivery',
+      items: [
+        { sku: 'LUX-V1001', name: 'Lux Cozi Classic Vest', size: 'S 1 · M 2 · L 1', packs: 1, qty: 4, value: 4000 },
+        { sku: 'LUX-V1024', name: 'Lux Cozi Premium Vest', size: 'S 2 · M 3 · L 2', packs: 1, qty: 7, value: 8750 },
+        { sku: 'LUX-B2040', name: 'Lux Venus Cotton Brief', size: 'S 3 · M 4 · L 3', packs: 1, qty: 10, value: 10800 }
+      ] },
+    { id: 'LX-783776', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '02 Jun 2025', time: '04:40 PM', value: 12600, qty: 12, status: 'merged', consolidatedId: 'LUX-D-78042', payment: 'Credit Limit',
+      items: [ { sku: 'LUX-T3012', name: 'ONN Crew Neck T-Shirt', size: 'M', packs: 2, qty: 12, value: 3000 } ] },
+    { id: 'LX-782845', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '24 May 2025', time: '10:55 AM', value: 6950, qty: 7, status: 'merged', consolidatedId: 'LUX-D-78042', payment: 'Cash on Delivery',
+      items: [ { sku: 'LUX-V1101', name: 'Lux Cozi Active Vest', size: 'L', packs: 1, qty: 7, value: 7700 } ] },
+    { id: 'LX-781209', retailerId: 'R-10025', distributorId: 'LX-D-78231', date: '16 May 2025', time: '02:18 PM', value: 9870, qty: 11, status: 'merged', consolidatedId: 'LUX-D-78042', payment: 'Pay by Cheque',
+      items: [ { sku: 'LUX-B2040', name: 'Lux Venus Cotton Brief', size: 'S · M · L', packs: 1, qty: 11, value: 11880 } ] }
+  ];
+
+  /* ----------------------------------------------------- consolidated orders
+     status: pending | confirmed | processing | dispatched | delivered
+     `ownCart` = the distributor's own catalogue lines added on top of the
+     merged retailer orders (Distributor Cart screen).                       */
+  var CONSOLIDATED = [
+    {
+      id: 'LUX-D-78231', distributorId: 'LX-D-78231', date: '27 Nov 2026', time: '11:56 AM',
+      status: 'pending', value: 390000, qty: 650,
+      retailerOrderIds: ['D-3245', 'D-3246'],
+      ownCart: [ { sku: 'LV1001', name: 'LUX Classic Vest', size: 'L', qty: 50, value: 30000 } ],
+      invoice: null, appRef: 'ED-ORD-78231',
+      timeline: [ { label: 'Order Placed', at: '27 Nov 2026, 11:56 AM', note: 'Consolidated order recorded' } ]
+    },
+    {
+      id: 'LUX-D-78341', distributorId: 'LX-D-78271', date: '26 Nov 2026', time: '12:46 PM',
+      status: 'pending', value: 58500, qty: 90,
+      retailerOrderIds: ['D-7004'], ownCart: [],
+      invoice: null, appRef: 'RA-ORD-78341',
+      timeline: [ { label: 'Order Placed', at: '26 Nov 2026, 12:46 PM', note: 'Consolidated order recorded' } ]
+    },
+    {
+      id: 'LUX-D-78315', distributorId: 'LX-D-78256', date: '25 Nov 2026', time: '03:10 PM',
+      status: 'processing', value: 175000, qty: 160,
+      retailerOrderIds: ['D-5021', 'D-5024'], ownCart: [],
+      invoice: null, appRef: 'ST-ORD-78315',
+      timeline: [
+        { label: 'Order Placed', at: '25 Nov 2026, 03:10 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '25 Nov 2026, 05:02 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '26 Nov 2026, 09:20 AM', note: 'Picking at Kolkata plant' }
+      ]
+    },
+    {
+      id: 'LUX-D-78302', distributorId: 'LX-D-78244', date: '24 Nov 2026', time: '05:28 PM',
+      status: 'confirmed', value: 169600, qty: 272,
+      retailerOrderIds: ['D-4112', 'D-4115', 'D-4118'], ownCart: [],
+      invoice: null, appRef: 'HH-ORD-78302',
+      timeline: [
+        { label: 'Order Placed', at: '24 Nov 2026, 05:28 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '25 Nov 2026, 10:14 AM', note: 'Credit and scheme eligibility checked' }
+      ]
+    },
+    {
+      id: 'LUX-D-78328', distributorId: 'LX-D-78263', date: '20 Nov 2026', time: '04:02 PM',
+      status: 'dispatched', value: 110000, qty: 196,
+      retailerOrderIds: ['D-6007', 'D-6011'], ownCart: [],
+      invoice: { no: 'LUX-INV-78328', date: '21 Nov 2026', amount: 110000 }, appRef: 'PG-ORD-78328',
+      timeline: [
+        { label: 'Order Placed', at: '20 Nov 2026, 04:02 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '20 Nov 2026, 06:30 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '21 Nov 2026, 09:45 AM', note: 'Picking at Patna depot' },
+        { label: 'Dispatched', at: '21 Nov 2026, 06:15 PM', note: 'Invoice LUX-INV-78328 generated' }
+      ]
+    },
+    {
+      id: 'LUX-D-78212', distributorId: 'LX-D-78231', date: '12 Dec 2025', time: '06:40 PM',
+      status: 'delivered', value: 109000, qty: 361,
+      retailerOrderIds: ['D-3238', 'D-3239', 'D-3240'], ownCart: [],
+      invoice: { no: 'ED-INV-78212', date: '13 Dec 2025', amount: 109000 }, appRef: 'ED-ORD-78212',
+      timeline: [
+        { label: 'Order Placed', at: '12 Dec 2025, 06:40 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '12 Dec 2025, 08:05 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '13 Dec 2025, 09:30 AM', note: 'Picking at Kolkata plant' },
+        { label: 'Dispatched', at: '13 Dec 2025, 05:12 PM', note: 'Invoice ED-INV-78212 generated' },
+        { label: 'Delivered', at: '15 Dec 2025, 02:40 PM', note: 'Received at Kolkata Central Warehouse' }
+      ]
+    },
+    {
+      id: 'LUX-D-78184', distributorId: 'LX-D-78231', date: '18 Nov 2025', time: '05:05 PM',
+      status: 'delivered', value: 69770, qty: 519,
+      retailerOrderIds: ['D-3201', 'D-3203', 'D-3205'], ownCart: [],
+      invoice: { no: 'ED-INV-78184', date: '19 Nov 2025', amount: 69770 }, appRef: 'ED-ORD-78184',
+      timeline: [
+        { label: 'Order Placed', at: '18 Nov 2025, 05:05 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '18 Nov 2025, 07:20 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '19 Nov 2025, 10:00 AM', note: 'Picking at Kolkata plant' },
+        { label: 'Dispatched', at: '19 Nov 2025, 06:00 PM', note: 'Invoice ED-INV-78184 generated' },
+        { label: 'Delivered', at: '21 Nov 2025, 11:15 AM', note: 'Received at Kolkata Central Warehouse' }
+      ]
+    },
+    {
+      id: 'LUX-D-78122', distributorId: 'LX-D-78231', date: '22 Oct 2025', time: '06:18 PM',
+      status: 'delivered', value: 54430, qty: 84,
+      retailerOrderIds: ['D-3166', 'D-3168'], ownCart: [],
+      invoice: { no: 'ED-INV-78122', date: '23 Oct 2025', amount: 54430 }, appRef: 'ED-ORD-78122',
+      timeline: [
+        { label: 'Order Placed', at: '22 Oct 2025, 06:18 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '22 Oct 2025, 07:40 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '23 Oct 2025, 09:10 AM', note: 'Picking at Kolkata plant' },
+        { label: 'Dispatched', at: '23 Oct 2025, 04:55 PM', note: 'Invoice ED-INV-78122 generated' },
+        { label: 'Delivered', at: '25 Oct 2025, 12:30 PM', note: 'Received at Kolkata Central Warehouse' }
+      ]
+    },
+    {
+      id: 'LUX-D-78077', distributorId: 'LX-D-78231', date: '18 Jun 2025', time: '07:00 PM',
+      status: 'delivered', value: 200000, qty: 200,
+      retailerOrderIds: ['LX-ORD-786317', 'LX-785432'], ownCart: [],
+      invoice: { no: 'ED-INV-78077', date: '19 Jun 2025', amount: 200000 }, appRef: 'ED-ORD-78077',
+      timeline: [
+        { label: 'Order Placed', at: '18 Jun 2025, 07:00 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '18 Jun 2025, 08:30 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '19 Jun 2025, 09:00 AM', note: 'Eastern Distributors is preparing the order' },
+        { label: 'Dispatched', at: '19 Jun 2025, 06:45 PM', note: 'Invoice ED-INV-78077 generated' },
+        { label: 'Delivered', at: '21 Jun 2025, 03:05 PM', note: 'Received at Kolkata Central Warehouse' }
+      ]
+    },
+    {
+      id: 'LUX-D-78042', distributorId: 'LX-D-78231', date: '10 Jun 2025', time: '05:45 PM',
+      status: 'delivered', value: 37840, qty: 38,
+      retailerOrderIds: ['LX-784901', 'LX-783776', 'LX-782845', 'LX-781209'], ownCart: [],
+      invoice: { no: 'ED-INV-78042', date: '11 Jun 2025', amount: 37840 }, appRef: 'ED-ORD-78042',
+      timeline: [
+        { label: 'Order Placed', at: '10 Jun 2025, 05:45 PM', note: 'Consolidated order recorded' },
+        { label: 'Confirmed by Lux', at: '10 Jun 2025, 07:10 PM', note: 'Credit and scheme eligibility checked' },
+        { label: 'Under Processing', at: '11 Jun 2025, 09:25 AM', note: 'Picking at Kolkata plant' },
+        { label: 'Dispatched', at: '11 Jun 2025, 05:30 PM', note: 'Invoice ED-INV-78042 generated' },
+        { label: 'Delivered', at: '13 Jun 2025, 10:50 AM', note: 'Received at Kolkata Central Warehouse' }
+      ]
+    }
+  ];
+
+  /* -------------------------------------------------------------- approvals */
+  var APPROVALS = [
+    { id: 'AP-1001', type: 'Brand access',    status: 'Pending',  raisedBy: 'LX-D-78244', raisedByName: 'Howrah Hosiery Agencies', date: '24 Nov 2026',
+      subject: 'Lux Thermals', detail: 'Requests authorisation to stock and sell Lux Thermals ahead of the Winter Warmth Program.', comment: '' },
+    { id: 'AP-1002', type: 'Brand access',    status: 'Pending',  raisedBy: 'LX-D-78271', raisedByName: 'Ranchi Apparel Hub', date: '25 Nov 2026',
+      subject: 'ONN', detail: 'Requests ONN brand access for the Ranchi market. Account is currently On hold for outstanding ₹1,86,500.', comment: '' },
+    { id: 'AP-1003', type: 'Retailer sign-up',status: 'Pending',  raisedBy: 'LX-D-78231', raisedByName: 'Eastern Distributors', date: '26 Nov 2026',
+      subject: 'Bharat Traders · Park Street, Kolkata', detail: 'Invited via WhatsApp link. Awaiting Lux approval before mapping is created. Existing ownership cannot be overwritten.', comment: '' },
+    { id: 'AP-1006', type: 'Credit limit',    status: 'Pending',  raisedBy: 'LX-D-78256', raisedByName: 'Siliguri Trade Links', date: '25 Nov 2026',
+      subject: 'Increase credit limit ₹3,00,000 → ₹4,50,000', detail: 'Requested to cover the thermals season. Current outstanding ₹2,41,000.', comment: '' },
+    { id: 'AP-1004', type: 'Brand access',    status: 'Approved', raisedBy: 'LX-D-78263', raisedByName: 'Patna Garment Distributors', date: '18 Nov 2026',
+      subject: 'Lux Venus', detail: 'Requests Lux Venus authorisation for Bihar.', comment: 'Credit record clean, approved for Bihar only.' },
+    { id: 'AP-1005', type: 'Retailer sign-up',status: 'Approved', raisedBy: 'LX-D-78256', raisedByName: 'Siliguri Trade Links', date: '20 Nov 2026',
+      subject: 'Teesta Garment Store · Jalpaiguri', detail: 'Invited via QR code at the Jalpaiguri trade meet.', comment: 'GST verified. Mapped to Siliguri Trade Links.' },
+    { id: 'AP-1007', type: 'Retailer sign-up',status: 'Rejected', raisedBy: 'LX-D-78271', raisedByName: 'Ranchi Apparel Hub', date: '14 Nov 2026',
+      subject: 'Oraon Cloth House · Hatia, Ranchi', detail: 'Invite link accepted but shop is already mapped to another distributor.', comment: 'Duplicate mapping — existing ownership cannot be overwritten.' }
+  ];
+
+  /* ---------------------------------------------------------------- schemes */
+  var SCHEMES = [
+    { id: 'SCH-W25', name: 'Winter Warmth Program', type: 'Winter Offer', from: '10 Dec 2025', to: '31 Jan 2026', status: 'Active',
+      eligible: 'LUX thermals and winter innerwear', condition: 'Minimum 4 eligible packs',
+      benefit: 'Indicative billing benefit; final eligibility and value confirmed by Lux',
+      scope: 'Eastern Distributors · authorised network', enrolled: 3 },
+    { id: 'SCH-S26', name: 'Summer Essentials Drive', type: 'Summer Offer', from: '1 Apr 2026', to: '31 May 2026', status: 'Scheduled',
+      eligible: 'Vests, briefs and socks', condition: 'Minimum 10 packs per order',
+      benefit: 'Volume slab benefit confirmed by Lux at billing',
+      scope: 'All authorised distributors', enrolled: 5 },
+    { id: 'SCH-CR25', name: 'Core Range Volume Scheme', type: 'Product Promotion', from: '1 Dec 2025', to: '31 Dec 2025', status: 'Active',
+      eligible: 'LV1001, LV1002, LB2001', condition: 'Minimum 200 pieces in one consolidated order',
+      benefit: 'Slab-based billing benefit on core range',
+      scope: 'East zone', enrolled: 4 },
+    { id: 'SCH-AB25', name: 'LUX Authorised Brand Scheme', type: 'Brand-specific Scheme', from: '1 Dec 2025', to: '15 Jan 2026', status: 'Active',
+      eligible: 'Authorised brands only', condition: 'Brand access approved by Lux',
+      benefit: 'Brand-wise incentive on approved authorisation',
+      scope: 'Distributors with approved brand access', enrolled: 4 }
+  ];
+
+  var TIERS = [
+    { name: 'Silver',   from: 0,       to: 200000,  earn: '1 point per ₹100',    perks: 'Standard scheme access · monthly offers' },
+    { name: 'Gold',     from: 200000,  to: 500000,  earn: '1.25 points per ₹100', perks: 'Priority dispatch · early scheme access' },
+    { name: 'Platinum', from: 500000,  to: null,    earn: '1.5 points per ₹100',  perks: 'Dedicated Lux RM · best-in-zone scheme slabs' }
+  ];
+
+  var POINTS_LEDGER = [
+    { id: 'PT-9041', date: '27 Nov 2026', retailerId: 'R-10031', ref: 'D-3245',       type: 'Earned',   points: 3750, note: 'Order value ₹3,00,000 @ Gold' },
+    { id: 'PT-9040', date: '27 Nov 2026', retailerId: 'R-10090', ref: 'D-3246',       type: 'Earned',   points: 600,  note: 'Order value ₹60,000 @ Silver' },
+    { id: 'PT-9038', date: '26 Nov 2026', retailerId: 'R-10158', ref: 'D-7004',       type: 'Earned',   points: 585,  note: 'Order value ₹58,500 @ Silver' },
+    { id: 'PT-9035', date: '25 Nov 2026', retailerId: 'R-10127', ref: 'D-5021',       type: 'Earned',   points: 1950, note: 'Order value ₹1,30,000 @ Platinum' },
+    { id: 'PT-9033', date: '25 Nov 2026', retailerId: 'R-10135', ref: 'D-5024',       type: 'Earned',   points: 450,  note: 'Order value ₹45,000 @ Silver' },
+    { id: 'PT-9030', date: '24 Nov 2026', retailerId: 'R-10104', ref: 'D-4112',       type: 'Earned',   points: 1080, note: 'Order value ₹86,400 @ Gold' },
+    { id: 'PT-9028', date: '24 Nov 2026', retailerId: 'R-10112', ref: 'D-4115',       type: 'Earned',   points: 520,  note: 'Order value ₹52,000 @ Silver' },
+    { id: 'PT-9025', date: '22 Nov 2026', retailerId: 'R-10025', ref: 'RW-2219',      type: 'Redeemed', points: -1500, note: 'Redeemed against Winter Warmth Program kit' },
+    { id: 'PT-9022', date: '20 Nov 2026', retailerId: 'R-10142', ref: 'D-6007',       type: 'Earned',   points: 900,  note: 'Order value ₹72,000 @ Gold' },
+    { id: 'PT-9020', date: '20 Nov 2026', retailerId: 'R-10150', ref: 'D-6011',       type: 'Earned',   points: 380,  note: 'Order value ₹38,000 @ Silver' },
+    { id: 'PT-9014', date: '18 Jun 2025', retailerId: 'R-10025', ref: 'LX-ORD-786317',type: 'Earned',   points: 2375, note: 'Order value ₹1,90,000 @ Gold' },
+    { id: 'PT-9011', date: '12 Dec 2025', retailerId: 'R-10031', ref: 'D-3238',       type: 'Earned',   points: 606,  note: 'Order value ₹48,500 @ Gold' }
+  ];
+
+  /* ---------------------------------------------------------- notifications */
+  var NOTIFICATIONS = [
+    { id: 'N-1', title: 'New consolidated order', body: 'LUX-D-78231 from Eastern Distributors · ₹3,90,000 awaiting confirmation.', at: '27 Nov 2026, 11:56 AM', unread: true,  route: '#/distributor-orders' },
+    { id: 'N-2', title: 'New consolidated order', body: 'LUX-D-78341 from Ranchi Apparel Hub · ₹58,500 awaiting confirmation.',      at: '26 Nov 2026, 12:46 PM', unread: true,  route: '#/distributor-orders' },
+    { id: 'N-3', title: 'Brand access request',   body: 'Howrah Hosiery Agencies requested Lux Thermals.',                            at: '24 Nov 2026, 02:10 PM', unread: true,  route: '#/approvals' },
+    { id: 'N-4', title: 'Retailer sign-up',       body: 'Bharat Traders invited by Eastern Distributors is awaiting approval.',       at: '26 Nov 2026, 09:00 AM', unread: true,  route: '#/approvals' },
+    { id: 'N-5', title: 'Invoice generated',      body: 'LUX-INV-78328 is ready for order LUX-D-78328.',                              at: '21 Nov 2026, 12:05 PM', unread: false, route: '#/distributor-orders' },
+    { id: 'N-6', title: 'Credit limit request',   body: 'Siliguri Trade Links requested an increase to ₹4,50,000.',                    at: '25 Nov 2026, 11:20 AM', unread: true,  route: '#/approvals' }
+  ];
+
+  var MONTH_LABELS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  return {
+    version: 4,
+    brands: BRANDS,
+    products: PRODUCTS,
+    distributors: DISTRIBUTORS,
+    retailers: RETAILERS,
+    retailerOrders: RETAILER_ORDERS,
+    consolidated: CONSOLIDATED,
+    approvals: APPROVALS,
+    schemes: SCHEMES,
+    tiers: TIERS,
+    pointsLedger: POINTS_LEDGER,
+    notifications: NOTIFICATIONS,
+    monthLabels: MONTH_LABELS,
+    currentMonth: 'Nov 2026'
+  };
+})();

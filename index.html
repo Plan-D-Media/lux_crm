@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lux HQ · Channel CRM</title>
+<link rel="icon" href="assets/lux-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen" class="login-screen" hidden>
+  <div class="login-card">
+    <img src="assets/lux-logo.png" alt="Lux Industries" class="login-logo">
+    <div class="login-sub">Channel CRM · Head Office</div>
+
+    <div id="login-step-mobile">
+      <h1>Sign in to your account</h1>
+      <p class="muted">Enter your registered mobile number to continue.</p>
+      <label class="field-label" for="login-mobile">Mobile number</label>
+      <div class="phone-input">
+        <span class="phone-cc">+91</span>
+        <input id="login-mobile" type="tel" inputmode="numeric" maxlength="11" placeholder="98765 43210" value="98765 43210">
+      </div>
+      <button class="btn btn-primary btn-block" id="btn-send-otp">Send OTP</button>
+    </div>
+
+    <div id="login-step-otp" hidden>
+      <h1>Verify your mobile</h1>
+      <p class="muted">Enter the 6-digit OTP sent to <strong id="otp-target">+91 98765 43210</strong>.</p>
+      <label class="field-label" for="login-otp">One-time password</label>
+      <input id="login-otp" class="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="1 2 3 4 5 6" value="123456">
+      <button class="btn btn-primary btn-block" id="btn-verify-otp">Verify OTP</button>
+      <button class="btn btn-link btn-block" id="btn-resend-otp">Resend OTP</button>
+      <button class="btn btn-link btn-block" id="btn-back-mobile">Change number</button>
+    </div>
+
+    <div class="lang-row" role="group" aria-label="Interface language">
+      <button class="lang-btn is-active" data-lang="en">English</button>
+      <button class="lang-btn" data-lang="hi">हिन्दी</button>
+      <button class="lang-btn" data-lang="bn">বাংলা</button>
+    </div>
+    <p class="login-foot">Prototype — any 6-digit OTP works.</p>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app-shell" class="shell" hidden>
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="assets/lux-logo.png" alt="Lux Industries">
+      <span class="sidebar-brand-sub">Channel CRM</span>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <a href="#/dashboard"          data-route="dashboard"><i data-ico="grid"></i><span>Dashboard</span></a>
+      <a href="#/distributor-orders" data-route="distributor-orders"><i data-ico="box"></i><span>Distributor Orders</span><em class="nav-badge" id="nav-badge-dorders"></em></a>
+      <a href="#/retailer-orders"    data-route="retailer-orders"><i data-ico="list"></i><span>Retailer Orders</span></a>
+      <a href="#/distributors"       data-route="distributors"><i data-ico="truck"></i><span>Distributors</span></a>
+      <a href="#/retailers"          data-route="retailers"><i data-ico="shop"></i><span>Retailers</span></a>
+      <a href="#/approvals"          data-route="approvals"><i data-ico="check"></i><span>Approvals</span><em class="nav-badge" id="nav-badge-approvals"></em></a>
+      <a href="#/schemes"            data-route="schemes"><i data-ico="gift"></i><span>Schemes &amp; Loyalty</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="sidebar-foot-note">Demo data lives in this browser only.</div>
+      <a href="#" id="reset-demo" class="reset-link">↺ Reset demo data</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-search">
+        <svg viewBox="0 0 20 20" class="ico-search" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.5 13.5 18 18"/></svg>
+        <input id="global-search" type="search" placeholder="Search order ID, retailer, distributor…" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="btn-notif" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-1.5 3h15L18 13V9a6 6 0 0 0-6-6Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>
+          <em class="dot" id="notif-dot"></em>
+        </button>
+        <div class="notif-panel" id="notif-panel" hidden></div>
+        <div class="profile">
+          <div class="avatar">LH</div>
+          <div class="profile-meta">
+            <strong>Lux HQ Admin</strong>
+            <span>Head Office · Kolkata</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V5H5v14h9v-3"/><path d="M11 12h9"/><path d="m17 9 3 3-3 3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="view" class="view"></main>
+  </div>
+</div>
+
+<div id="toast-stack" class="toast-stack"></div>
+<div id="modal-root"></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
