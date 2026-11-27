@@ -403,10 +403,267 @@ var LUX_SEED = (function () {
     { id: 'N-6', title: 'Credit limit request',   body: 'Siliguri Trade Links requested an increase to ₹4,50,000.',                    at: '25 Nov 2026, 11:20 AM', unread: true,  route: '#/approvals' }
   ];
 
+  /* ===================================================================== */
+  /* =============== ADD-ON MODULES (map, rewards, credit, =============== */
+  /* ===============  sales team, users, reports)          =============== */
+  /* ===================================================================== */
+
+  /* ------------------------------------------------------------- geography
+     Approximate lat/lng so the network map reads correctly for Kolkata,
+     Howrah, North Bengal, Bihar and Jharkhand.                            */
+  var GEO = {
+    'LX-D-78231': [22.5726, 88.3639],   // Eastern Distributors, Kolkata
+    'LX-D-78244': [22.5958, 88.2636],   // Howrah Hosiery Agencies
+    'LX-D-78256': [26.7271, 88.3953],   // Siliguri Trade Links
+    'LX-D-78263': [25.5941, 85.1376],   // Patna Garment Distributors
+    'LX-D-78271': [23.3441, 85.3096],   // Ranchi Apparel Hub
+
+    'R-10025': [22.5745, 88.3515],      // Rahul Stores, Bentinck St
+    'R-10031': [22.5812, 88.3553],      // Rahul Retail Store, Burrabazar
+    'R-10042': [22.5903, 88.2702],      // New Style Garments, Howrah
+    'R-10055': [22.5802, 88.4105],      // City Wear, Salt Lake
+    'R-10068': [22.5531, 88.3521],      // Bharat Traders, Park Street
+    'R-10073': [22.5191, 88.3663],      // Eastern Fashion House, Gariahat
+    'R-10081': [22.4982, 88.3104],      // Family Fashion, Behala
+    'R-10090': [22.5994, 88.3721],      // Roshan Garments, Shyambazar
+    'R-10104': [22.6452, 88.3402],      // Maa Tara Vastralaya, Bally
+    'R-10112': [22.5783, 88.3106],      // Shree Hosiery Mart, Shibpur
+    'R-10119': [22.6184, 88.3205],      // Netaji Garments, Liluah
+    'R-10127': [26.7204, 88.4002],      // Himalaya Hosiery, Siliguri
+    'R-10135': [26.5204, 88.7203],      // Teesta Garment Store, Jalpaiguri
+    'R-10142': [25.6103, 85.1204],      // Ganga Fashion Point, Patna
+    'R-10150': [25.5902, 85.1604],      // Patna Hosiery Centre, Kankarbagh
+    'R-10158': [23.3602, 85.3303]       // Jharkhand Trade House, Ranchi
+  };
+
+  /* Areas with no active retailer within the shaded radius. */
+  var COVERAGE_GAPS = [
+    { name: 'Barrackpore – Naihati belt', at: [22.7600, 88.3700], radius: 7000,  nearest: 'LX-D-78231', potential: 180000, note: 'Dense hosiery retail, no mapped active outlet.' },
+    { name: 'Durgapur – Asansol',         at: [23.5204, 87.3119], radius: 14000, nearest: 'LX-D-78231', potential: 320000, note: 'Industrial belt; nearest active retailer 110 km away.' },
+    { name: 'Kharagpur – Medinipur',      at: [22.3460, 87.2320], radius: 12000, nearest: 'LX-D-78231', potential: 210000, note: 'No distributor mapped in the south-west corridor.' },
+    { name: 'Malda – English Bazar',      at: [25.0000, 88.1400], radius: 15000, nearest: 'LX-D-78256', potential: 260000, note: 'Gap between Kolkata and Siliguri territories.' },
+    { name: 'Dhanbad – Bokaro',           at: [23.7957, 86.4304], radius: 13000, nearest: 'LX-D-78271', potential: 190000, note: 'Ranchi Apparel Hub is on credit hold; territory unserved.' }
+  ];
+
+  /* ------------------------------------------------------------ reward rules */
+  var REWARD_RULES = [
+    { id: 'RL-01', name: 'Base earn rate',        basis: 'Per ₹ value', value: '1 point per ₹100', applies: 'All brands',     scope: 'All retailers',          status: 'Active', from: '1 Apr 2026' },
+    { id: 'RL-02', name: 'Core pack bonus',       basis: 'Per pack',    value: '5 points per pack', applies: 'LV1001, LV1002', scope: 'All retailers',          status: 'Active', from: '1 Dec 2025' },
+    { id: 'RL-03', name: 'Winter scheme bonus',   basis: 'Scheme bonus',value: '+500 points',       applies: 'Lux Thermals',   scope: 'Min 4 thermal packs',    status: 'Active', from: '10 Dec 2025' },
+    { id: 'RL-04', name: 'Thermals multiplier',   basis: 'Brand multiplier', value: '×1.5',         applies: 'Lux Thermals',   scope: 'East zone',              status: 'Active', from: '1 Dec 2025' },
+    { id: 'RL-05', name: 'Tier multiplier',       basis: 'Tier multiplier',  value: 'Gold ×1.25 · Platinum ×1.5', applies: 'All brands', scope: 'Gold & Platinum', status: 'Active', from: '1 Apr 2026' },
+    { id: 'RL-06', name: 'New retailer bonus',    basis: 'One-time',    value: '1,000 points',      applies: 'All brands',     scope: 'First order after mapping', status: 'Active', from: '1 Apr 2026' },
+    { id: 'RL-07', name: 'ONN monsoon multiplier',basis: 'Brand multiplier', value: '×1.2',         applies: 'ONN',            scope: 'All retailers',          status: 'Paused', from: '1 Jun 2026' }
+  ];
+
+  /* ----------------------------------------------------------- redemptions
+     1 reward point = ₹1 of redemption value in this prototype.            */
+  var REDEMPTIONS = [
+    { id: 'RD-5002', retailerId: 'R-10127', date: '26 Nov 2026', type: 'Credit note', item: 'Credit note against next invoice', points: 3000, value: 3000, status: 'Pending',  comment: '' },
+    { id: 'RD-5003', retailerId: 'R-10031', date: '25 Nov 2026', type: 'Gift',        item: 'Branded display rack',             points: 2500, value: 2500, status: 'Pending',  comment: '' },
+    { id: 'RD-5006', retailerId: 'R-10104', date: '24 Nov 2026', type: 'Credit note', item: 'Credit note against next invoice', points: 2000, value: 2000, status: 'Pending',  comment: '' },
+    { id: 'RD-5001', retailerId: 'R-10025', date: '22 Nov 2026', type: 'Gift',        item: 'Winter Warmth Program kit',        points: 1500, value: 1500, status: 'Approved', comment: 'Dispatched with LUX-D-78231.' },
+    { id: 'RD-5004', retailerId: 'R-10142', date: '20 Nov 2026', type: 'Credit note', item: 'Credit note against next invoice', points: 1000, value: 1000, status: 'Approved', comment: 'Adjusted in LUX-INV-78328.' },
+    { id: 'RD-5005', retailerId: 'R-10119', date: '18 Nov 2026', type: 'Gift',        item: 'Counter-top standee',              points: 800,  value: 800,  status: 'Rejected', comment: 'Points balance below redemption floor of 1,000.' }
+  ];
+  var POINT_VALUE = 1; /* ₹ per point — used for liability */
+
+  /* -------------------------------------------------------- credit accounts
+     Distributor accounts read their limit/used from the distributor record;
+     retailer accounts carry their own (the limit their distributor extends).
+     Ageing buckets are in ₹ and add up to the overdue + current balance.  */
+  var CREDIT_ACCOUNTS = [
+    { id: 'CA-D01', kind: 'Distributor', refId: 'LX-D-78231', overdue: 182000, dso: 61, lastPayment: '05 Nov 2026', lastPaymentAmt: 60000,  risk: 'High',   onHold: false, ageing: { d30: 278000, d60: 102000, d90: 55000, d90p: 25000 } },
+    { id: 'CA-D02', kind: 'Distributor', refId: 'LX-D-78244', overdue: 42500,  dso: 38, lastPayment: '18 Nov 2026', lastPaymentAmt: 85000,  risk: 'Medium', onHold: false, ageing: { d30: 150000, d60: 30000,  d90: 12500, d90p: 0 } },
+    { id: 'CA-D03', kind: 'Distributor', refId: 'LX-D-78256', overdue: 96000,  dso: 54, lastPayment: '11 Nov 2026', lastPaymentAmt: 50000,  risk: 'Medium', onHold: false, ageing: { d30: 145000, d60: 61000,  d90: 35000, d90p: 0 } },
+    { id: 'CA-D04', kind: 'Distributor', refId: 'LX-D-78263', overdue: 0,      dso: 24, lastPayment: '22 Nov 2026', lastPaymentAmt: 120000, risk: 'Low',    onHold: false, ageing: { d30: 110000, d60: 0,      d90: 0,     d90p: 0 } },
+    { id: 'CA-D05', kind: 'Distributor', refId: 'LX-D-78271', overdue: 158500, dso: 88, lastPayment: '02 Oct 2026', lastPaymentAmt: 25000,  risk: 'High',   onHold: true,  ageing: { d30: 28000,  d60: 46000,  d90: 58500, d90p: 54000 } },
+
+    { id: 'CA-R01', kind: 'Retailer', refId: 'R-10025', limit: 250000, used: 190000, overdue: 0,     dso: 21, lastPayment: '20 Jun 2025', lastPaymentAmt: 48000, risk: 'Low',    onHold: false, ageing: { d30: 190000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R02', kind: 'Retailer', refId: 'R-10031', limit: 400000, used: 348500, overdue: 48500, dso: 47, lastPayment: '14 Nov 2026', lastPaymentAmt: 40000, risk: 'Medium', onHold: false, ageing: { d30: 300000, d60: 32000, d90: 16500, d90p: 0 } },
+    { id: 'CA-R03', kind: 'Retailer', refId: 'R-10042', limit: 120000, used: 57650,  overdue: 0,     dso: 26, lastPayment: '21 Nov 2026', lastPaymentAmt: 30000, risk: 'Low',    onHold: false, ageing: { d30: 57650, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R04', kind: 'Retailer', refId: 'R-10055', limit: 100000, used: 46500,  overdue: 12400, dso: 44, lastPayment: '09 Nov 2026', lastPaymentAmt: 15000, risk: 'Medium', onHold: false, ageing: { d30: 34100, d60: 12400, d90: 0, d90p: 0 } },
+    { id: 'CA-R05', kind: 'Retailer', refId: 'R-10068', limit: 0,      used: 0,      overdue: 0,     dso: 0,  lastPayment: '—',           lastPaymentAmt: 0,     risk: 'Low',    onHold: false, ageing: { d30: 0, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R06', kind: 'Retailer', refId: 'R-10073', limit: 80000,  used: 16000,  overdue: 0,     dso: 19, lastPayment: '22 Nov 2025', lastPaymentAmt: 16000, risk: 'Low',    onHold: false, ageing: { d30: 16000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R07', kind: 'Retailer', refId: 'R-10081', limit: 80000,  used: 14000,  overdue: 0,     dso: 23, lastPayment: '20 Nov 2025', lastPaymentAmt: 14000, risk: 'Low',    onHold: false, ageing: { d30: 14000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R08', kind: 'Retailer', refId: 'R-10090', limit: 120000, used: 81450,  overdue: 21450, dso: 58, lastPayment: '03 Nov 2026', lastPaymentAmt: 20000, risk: 'High',   onHold: true,  ageing: { d30: 60000, d60: 13450, d90: 8000, d90p: 0 } },
+    { id: 'CA-R09', kind: 'Retailer', refId: 'R-10104', limit: 150000, used: 86400,  overdue: 0,     dso: 27, lastPayment: '23 Nov 2026', lastPaymentAmt: 45000, risk: 'Low',    onHold: false, ageing: { d30: 86400, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R10', kind: 'Retailer', refId: 'R-10112', limit: 100000, used: 52000,  overdue: 0,     dso: 31, lastPayment: '22 Nov 2026', lastPaymentAmt: 25000, risk: 'Low',    onHold: false, ageing: { d30: 52000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R11', kind: 'Retailer', refId: 'R-10119', limit: 60000,  used: 31200,  overdue: 9400,  dso: 52, lastPayment: '28 Oct 2026', lastPaymentAmt: 10000, risk: 'Medium', onHold: false, ageing: { d30: 21800, d60: 9400, d90: 0, d90p: 0 } },
+    { id: 'CA-R12', kind: 'Retailer', refId: 'R-10127', limit: 200000, used: 130000, overdue: 0,     dso: 18, lastPayment: '25 Nov 2026', lastPaymentAmt: 80000, risk: 'Low',    onHold: false, ageing: { d30: 130000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R13', kind: 'Retailer', refId: 'R-10135', limit: 60000,  used: 45000,  overdue: 0,     dso: 22, lastPayment: '25 Nov 2026', lastPaymentAmt: 20000, risk: 'Low',    onHold: false, ageing: { d30: 45000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R14', kind: 'Retailer', refId: 'R-10142', limit: 120000, used: 72000,  overdue: 0,     dso: 25, lastPayment: '21 Nov 2026', lastPaymentAmt: 40000, risk: 'Low',    onHold: false, ageing: { d30: 72000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R15', kind: 'Retailer', refId: 'R-10150', limit: 80000,  used: 38000,  overdue: 0,     dso: 29, lastPayment: '20 Nov 2026', lastPaymentAmt: 18000, risk: 'Low',    onHold: false, ageing: { d30: 38000, d60: 0, d90: 0, d90p: 0 } },
+    { id: 'CA-R16', kind: 'Retailer', refId: 'R-10158', limit: 80000,  used: 76500,  overdue: 34000, dso: 71, lastPayment: '14 Oct 2026', lastPaymentAmt: 8000,  risk: 'High',   onHold: false, ageing: { d30: 22500, d60: 20000, d90: 24000, d90p: 10000 } }
+  ];
+
+  /* ------------------------------------------------------------ sales team */
+  var SALES_TEAM = [
+    { id: 'ST-01', name: 'Arindam Bose',   role: 'National Head',  beat: 'India',                      reportsTo: null,    mobile: '+91 98300 11001', target: 1500000, achieved: 1133100, newRetailers: 9, visits: 18,
+      distributorIds: ['LX-D-78231','LX-D-78244','LX-D-78256','LX-D-78263','LX-D-78271'], retailerIds: [],
+      activity: [ { date: '26 Nov 2026', type: 'Review', note: 'East zone monthly review with both RSMs.' }, { date: '21 Nov 2026', type: 'Visit', note: 'Plant walkthrough, Kolkata.' } ] },
+
+    { id: 'ST-02', name: 'Sujata Mitra',   role: 'RSM',            beat: 'East region · West Bengal',  reportsTo: 'ST-01', mobile: '+91 98301 22014', target: 1290000, achieved: 964600, newRetailers: 6, visits: 31,
+      distributorIds: ['LX-D-78231','LX-D-78244','LX-D-78256'], retailerIds: [],
+      activity: [ { date: '27 Nov 2026', type: 'Follow-up', note: 'Chased Eastern Distributors on ₹1,82,000 overdue.' }, { date: '24 Nov 2026', type: 'Visit', note: 'Howrah Hosiery Agencies warehouse audit.' }, { date: '19 Nov 2026', type: 'Onboarding', note: 'Approved Teesta Garment Store mapping.' } ] },
+
+    { id: 'ST-03', name: 'Vikram Nair',    role: 'RSM',            beat: 'Bihar & Jharkhand',          reportsTo: 'ST-01', mobile: '+91 90310 33025', target: 450000,  achieved: 168500, newRetailers: 3, visits: 22,
+      distributorIds: ['LX-D-78263','LX-D-78271'], retailerIds: [],
+      activity: [ { date: '25 Nov 2026', type: 'Follow-up', note: 'Ranchi Apparel Hub credit hold escalated to Finance.' }, { date: '20 Nov 2026', type: 'Visit', note: 'Patna depot stock check.' } ] },
+
+    { id: 'ST-04', name: 'Debashis Kar',   role: 'ASM',            beat: 'Kolkata',                    reportsTo: 'ST-02', mobile: '+91 98311 44036', target: 800000,  achieved: 620000, newRetailers: 4, visits: 44,
+      distributorIds: ['LX-D-78231'], retailerIds: [],
+      activity: [ { date: '27 Nov 2026', type: 'Visit', note: 'Burrabazar beat — 6 outlets covered.' }, { date: '26 Nov 2026', type: 'Onboarding', note: 'Bharat Traders sign-up sent to Lux for approval.' } ] },
+
+    { id: 'ST-05', name: 'Nandita Sen',    role: 'ASM',            beat: 'Howrah & North Bengal',      reportsTo: 'ST-02', mobile: '+91 98302 55047', target: 490000,  achieved: 344600, newRetailers: 2, visits: 37,
+      distributorIds: ['LX-D-78244','LX-D-78256'], retailerIds: [],
+      activity: [ { date: '25 Nov 2026', type: 'Visit', note: 'Siliguri thermals push — 4 outlets.' }, { date: '23 Nov 2026', type: 'Follow-up', note: 'Netaji Garments overdue ₹9,400.' } ] },
+
+    { id: 'ST-06', name: 'Rajeev Ranjan',  role: 'ASM',            beat: 'Patna & Ranchi',             reportsTo: 'ST-03', mobile: '+91 90311 66058', target: 450000,  achieved: 168500, newRetailers: 3, visits: 29,
+      distributorIds: ['LX-D-78263','LX-D-78271'], retailerIds: [],
+      activity: [ { date: '26 Nov 2026', type: 'Visit', note: 'Jharkhand Trade House — reactivation call.' }, { date: '20 Nov 2026', type: 'Visit', note: 'Kankarbagh beat.' } ] },
+
+    { id: 'ST-07', name: 'Pritam Dey',     role: 'Sales Officer',  beat: 'Kolkata North beat',         reportsTo: 'ST-04', mobile: '+91 98363 77069', target: 300000,  achieved: 251400, newRetailers: 2, visits: 58,
+      distributorIds: ['LX-D-78231'], retailerIds: ['R-10031','R-10042','R-10090','R-10068'],
+      activity: [ { date: '27 Nov 2026', type: 'Visit', note: 'Rahul Retail Store — order D-3245 collected.' }, { date: '27 Nov 2026', type: 'Visit', note: 'Roshan Garments — order D-3246 collected.' }, { date: '26 Nov 2026', type: 'Onboarding', note: 'Bharat Traders paperwork collected.' } ] },
+
+    { id: 'ST-08', name: 'Soumen Paul',    role: 'Sales Officer',  beat: 'Kolkata South beat',         reportsTo: 'ST-04', mobile: '+91 98045 88070', target: 300000,  achieved: 228600, newRetailers: 2, visits: 51,
+      distributorIds: ['LX-D-78231'], retailerIds: ['R-10025','R-10055','R-10073','R-10081'],
+      activity: [ { date: '26 Nov 2026', type: 'Visit', note: 'City Wear — order D-3262 placed.' }, { date: '22 Nov 2026', type: 'Follow-up', note: 'Rahul Stores reward redemption RD-5001.' } ] },
+
+    { id: 'ST-09', name: 'Moumita Ghosh',  role: 'Sales Officer',  beat: 'Howrah beat',                reportsTo: 'ST-05', mobile: '+91 97480 99081', target: 250000,  achieved: 169600, newRetailers: 1, visits: 46,
+      distributorIds: ['LX-D-78244'], retailerIds: ['R-10104','R-10112','R-10119'],
+      activity: [ { date: '24 Nov 2026', type: 'Visit', note: 'Maa Tara Vastralaya — order D-4112.' }, { date: '23 Nov 2026', type: 'Follow-up', note: 'Netaji Garments payment reminder.' } ] },
+
+    { id: 'ST-10', name: 'Amit Kumar',     role: 'Sales Officer',  beat: 'Patna beat',                 reportsTo: 'ST-06', mobile: '+91 86303 10092', target: 250000,  achieved: 168500, newRetailers: 2, visits: 39,
+      distributorIds: ['LX-D-78263','LX-D-78271'], retailerIds: ['R-10142','R-10150','R-10158'],
+      activity: [ { date: '20 Nov 2026', type: 'Visit', note: 'Ganga Fashion Point — order D-6007.' }, { date: '18 Nov 2026', type: 'Follow-up', note: 'Jharkhand Trade House ₹34,000 overdue.' } ] }
+  ];
+
+  /* ---------------------------------------------------------------- modules */
+  var MODULES = [
+    { key: 'dashboard',          name: 'Dashboard' },
+    { key: 'distributor-orders', name: 'Distributor Orders' },
+    { key: 'retailer-orders',    name: 'Retailer Orders' },
+    { key: 'distributors',       name: 'Distributors' },
+    { key: 'retailers',          name: 'Retailers' },
+    { key: 'map',                name: 'Network Map' },
+    { key: 'approvals',          name: 'Approvals' },
+    { key: 'credit',             name: 'Credit' },
+    { key: 'schemes',            name: 'Schemes & Loyalty' },
+    { key: 'rewards',            name: 'Reward Points' },
+    { key: 'sales-team',         name: 'Sales Team' },
+    { key: 'users',              name: 'User Management' },
+    { key: 'reports',            name: 'Reports' }
+  ];
+
+  var ROLES = ['Super Admin', 'HQ Admin', 'RSM', 'Sales Officer', 'Finance', 'Distributor', 'Retailer'];
+
+  /* Permission matrix: PERMS[role][moduleKey] = [view, create, edit, approve, export] */
+  var PERM_ACTIONS = ['view', 'create', 'edit', 'approve', 'export'];
+  function P(v, c, e, a, x) { return { view: !!v, create: !!c, edit: !!e, approve: !!a, export: !!x }; }
+  var PERMS = {
+    'Super Admin': {
+      dashboard: P(1,1,1,1,1), 'distributor-orders': P(1,1,1,1,1), 'retailer-orders': P(1,1,1,1,1),
+      distributors: P(1,1,1,1,1), retailers: P(1,1,1,1,1), map: P(1,1,1,1,1), approvals: P(1,1,1,1,1),
+      credit: P(1,1,1,1,1), schemes: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,1,1),
+      users: P(1,1,1,1,1), reports: P(1,1,1,1,1)
+    },
+    'HQ Admin': {
+      dashboard: P(1,0,0,0,1), 'distributor-orders': P(1,1,1,1,1), 'retailer-orders': P(1,0,1,0,1),
+      distributors: P(1,1,1,1,1), retailers: P(1,1,1,1,1), map: P(1,0,0,0,1), approvals: P(1,0,1,1,1),
+      credit: P(1,0,1,1,1), schemes: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,0,1),
+      users: P(1,0,0,0,0), reports: P(1,0,0,0,1)
+    },
+    'RSM': {
+      dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,0,1,0,1), 'retailer-orders': P(1,0,0,0,1),
+      distributors: P(1,0,1,0,1), retailers: P(1,1,1,0,1), map: P(1,0,0,0,0), approvals: P(1,0,0,1,0),
+      credit: P(1,0,0,0,1), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,1,0,1),
+      users: P(0,0,0,0,0), reports: P(1,0,0,0,1)
+    },
+    'Sales Officer': {
+      dashboard: P(1,0,0,0,0), 'distributor-orders': P(0,0,0,0,0), 'retailer-orders': P(1,1,0,0,0),
+      distributors: P(1,0,0,0,0), retailers: P(1,1,1,0,0), map: P(1,0,0,0,0), approvals: P(0,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,0,0,0),
+      users: P(0,0,0,0,0), reports: P(1,0,0,0,0)
+    },
+    'Finance': {
+      dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,0,0,1,1), 'retailer-orders': P(1,0,0,0,1),
+      distributors: P(1,0,0,0,1), retailers: P(1,0,0,0,1), map: P(0,0,0,0,0), approvals: P(1,0,0,1,0),
+      credit: P(1,1,1,1,1), schemes: P(1,0,0,0,0), rewards: P(1,0,0,1,1), 'sales-team': P(0,0,0,0,0),
+      users: P(0,0,0,0,0), reports: P(1,0,0,0,1)
+    },
+    'Distributor': {
+      dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,1,0,0,0), 'retailer-orders': P(1,0,1,0,0),
+      distributors: P(0,0,0,0,0), retailers: P(1,0,0,0,0), map: P(0,0,0,0,0), approvals: P(0,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
+      users: P(0,0,0,0,0), reports: P(0,0,0,0,0)
+    },
+    'Retailer': {
+      dashboard: P(1,0,0,0,0), 'distributor-orders': P(0,0,0,0,0), 'retailer-orders': P(1,1,0,0,0),
+      distributors: P(0,0,0,0,0), retailers: P(0,0,0,0,0), map: P(0,0,0,0,0), approvals: P(0,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
+      users: P(0,0,0,0,0), reports: P(0,0,0,0,0)
+    }
+  };
+
+  /* Policies that can never be switched off in this CRM. */
+  var LOCKED_POLICIES = [
+    { id: 'LP-01', role: 'Distributor', rule: 'Cannot view retailer phone numbers',
+      detail: 'Retailer mobile numbers are masked (+91 98••••••21) everywhere outside Lux HQ. Only Lux HQ roles see the full number.' },
+    { id: 'LP-02', role: 'Distributor', rule: 'Cannot export the dealer list',
+      detail: 'Export is disabled on the Retailers module for the Distributor role so the mapped dealer master cannot leave Lux.' },
+    { id: 'LP-03', role: 'Retailer', rule: 'Sees own data only',
+      detail: 'A retailer login is scoped to its own shop: its orders, points and schemes. No other retailer, distributor or network data is returned.' }
+  ];
+
+  /* ------------------------------------------------------------------ users */
+  var USERS = [
+    { id: 'U-001', name: 'Swapan Mukherjee', mobile: '+91 98300 10001', email: 'swapan.m@luxindustries.example', role: 'Super Admin',   region: 'Head Office', status: 'Active',   lastLogin: '27 Nov 2026, 09:12 AM' },
+    { id: 'U-002', name: 'Lux HQ Admin',     mobile: '+91 98765 43210', email: 'hq.admin@luxindustries.example', role: 'HQ Admin',      region: 'Head Office', status: 'Active',   lastLogin: '27 Nov 2026, 01:30 PM' },
+    { id: 'U-003', name: 'Arindam Bose',     mobile: '+91 98300 11001', email: 'arindam.b@luxindustries.example',role: 'HQ Admin',      region: 'India',       status: 'Active',   lastLogin: '26 Nov 2026, 06:40 PM' },
+    { id: 'U-004', name: 'Sujata Mitra',     mobile: '+91 98301 22014', email: 'sujata.m@luxindustries.example', role: 'RSM',           region: 'West Bengal', status: 'Active',   lastLogin: '27 Nov 2026, 10:05 AM' },
+    { id: 'U-005', name: 'Vikram Nair',      mobile: '+91 90310 33025', email: 'vikram.n@luxindustries.example', role: 'RSM',           region: 'Bihar',       status: 'Active',   lastLogin: '25 Nov 2026, 05:22 PM' },
+    { id: 'U-006', name: 'Pritam Dey',       mobile: '+91 98363 77069', email: 'pritam.d@luxindustries.example', role: 'Sales Officer', region: 'West Bengal', status: 'Active',   lastLogin: '27 Nov 2026, 08:48 AM' },
+    { id: 'U-007', name: 'Moumita Ghosh',    mobile: '+91 97480 99081', email: 'moumita.g@luxindustries.example',role: 'Sales Officer', region: 'West Bengal', status: 'Active',   lastLogin: '24 Nov 2026, 04:11 PM' },
+    { id: 'U-008', name: 'Amit Kumar',       mobile: '+91 86303 10092', email: 'amit.k@luxindustries.example',   role: 'Sales Officer', region: 'Bihar',       status: 'Disabled', lastLogin: '02 Oct 2026, 11:20 AM' },
+    { id: 'U-009', name: 'Anjali Chatterjee',mobile: '+91 98311 20450', email: 'anjali.c@luxindustries.example', role: 'Finance',       region: 'Head Office', status: 'Active',   lastLogin: '27 Nov 2026, 11:02 AM' },
+    { id: 'U-010', name: 'Eastern Distributors', mobile: '+91 98341 00021', email: 'eastern@distributor.example', role: 'Distributor',  region: 'West Bengal', status: 'Active',   lastLogin: '27 Nov 2026, 11:56 AM' },
+    { id: 'U-011', name: 'Ranchi Apparel Hub',   mobile: '+91 89870 21453', email: 'ranchi@distributor.example',  role: 'Distributor',  region: 'Jharkhand',   status: 'Disabled', lastLogin: '02 Oct 2026, 03:40 PM' },
+    { id: 'U-012', name: 'Rahul Stores',     mobile: '+91 98765 43210', email: 'rahulstores@retailer.example',  role: 'Retailer',      region: 'West Bengal', status: 'Active',   lastLogin: '18 Jun 2025, 10:04 AM' }
+  ];
+
+  /* ---------------------------------------------------------------- reports */
+  var REPORTS = [
+    { id: 'rep-sales-team',   name: 'Sales Team Performance', group: 'People',  desc: 'Target vs achievement, rank, new outlets and visits by person.' },
+    { id: 'rep-distributor',  name: 'Distributor Performance',group: 'Channel', desc: 'Sales, orders, growth, active retailers, credit and fill rate.' },
+    { id: 'rep-retailer',     name: 'Retailer Performance',   group: 'Channel', desc: 'Sales, order frequency, average order value, tier and points.' },
+    { id: 'rep-sales-summary',name: 'Sales Summary',          group: 'Sales',   desc: 'Value split by brand, category, region and month.' },
+    { id: 'rep-fulfilment',   name: 'Order Fulfilment',       group: 'Sales',   desc: 'Orders by status and average days from placed to delivered.' },
+    { id: 'rep-scheme',       name: 'Scheme Performance',     group: 'Sales',   desc: 'Scheme-wise orders, value and indicative cost of scheme.' },
+    { id: 'rep-rewards',      name: 'Reward Points',          group: 'Loyalty', desc: 'Points issued, redeemed and outstanding liability by tier.' },
+    { id: 'rep-credit',       name: 'Credit & Collections',   group: 'Finance', desc: 'Outstanding, overdue and ageing across the channel.' },
+    { id: 'rep-inactive',     name: 'Inactive Retailers',     group: 'Channel', desc: 'Retailers with no order in the last 30 / 60 / 90 days.' }
+  ];
+
   var MONTH_LABELS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   return {
-    version: 4,
+    version: 5,
+    geo: GEO,
+    coverageGaps: COVERAGE_GAPS,
+    rewardRules: REWARD_RULES,
+    redemptions: REDEMPTIONS,
+    pointValue: POINT_VALUE,
+    creditAccounts: CREDIT_ACCOUNTS,
+    salesTeam: SALES_TEAM,
+    modules: MODULES,
+    roles: ROLES,
+    permActions: PERM_ACTIONS,
+    perms: PERMS,
+    lockedPolicies: LOCKED_POLICIES,
+    users: USERS,
+    reports: REPORTS,
     brands: BRANDS,
     products: PRODUCTS,
     distributors: DISTRIBUTORS,

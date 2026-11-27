@@ -6,7 +6,7 @@
 'use strict';
 
 /* ------------------------------------------------------------------ state */
-var LS_KEY = 'lux_hq_crm_v4';
+var LS_KEY = 'lux_hq_crm_v5';
 var state = null;
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -14,12 +14,21 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function freshState() {
   return {
     data: clone(LUX_SEED),
-    session: { loggedIn: false, lang: 'en', mobile: '+91 98765 43210' },
+    session: { loggedIn: false, lang: 'en', mobile: '+91 98765 43210', role: 'Super Admin' },
     ui: {
       dOrderStatus: 'all', dOrderQ: '', openOrders: {},
       rOrderStatus: 'all', rOrderQ: '', rOrderDist: 'all',
       distQ: '', retQ: '', retDist: 'all', retTier: 'all',
-      apprTab: 'Pending', schemeTab: 'schemes'
+      apprTab: 'Pending', schemeTab: 'schemes',
+
+      /* ---- add-on modules ---- */
+      mapView: 'map', mapDist: 'all', mapStatus: 'all', mapBrand: 'all',
+      mapGaps: true, mapSel: null, treeOpen: { 'LX-D-78231': true },
+      rewardTab: 'ledger', rewardQ: '', rewardType: 'all',
+      creditKind: 'all', creditRisk: 'all', creditQ: '',
+      stRole: 'all', stQ: '',
+      userTab: 'users', userQ: '', userRole: 'all', permRole: 'Distributor',
+      repRange: 'all', repRegion: 'all', repDist: 'all', repBrand: 'all'
     }
   };
 }
@@ -361,6 +370,8 @@ function viewDashboard() {
     kpi('Points issued', num(pointsIssued), 'Retailer loyalty, this ledger') +
   '</div>' +
 
+  LUXMOD.dashWidgets() +
+
   '<div class="card mb16"><div class="card-head"><h2>Orders by status</h2>' +
     '<span class="sub">Click a status to filter Distributor Orders</span></div>' +
     '<div class="card-body"><div class="statusbar">' +
@@ -466,6 +477,7 @@ function renderCORow(c) {
     '<tr class="' + (open ? 'row-open' : '') + '">' +
       '<td><button class="caret' + (open ? ' open' : '') + '" data-toggle="' + c.id + '" aria-label="Expand">' + (open ? '▾' : '▸') + '</button></td>' +
       '<td><a class="t-id" href="#/distributor-orders?o=' + c.id + '" data-toggle-link="' + c.id + '">' + c.id + '</a>' +
+        (LUXMOD.isOnHold(c.distributorId) ? ' <span class="pill pill-red">Credit hold</span>' : '') +
         '<div class="t-sub">App ref ' + esc(c.appRef) + (c.invoice ? ' · Invoice ' + esc(c.invoice.no) : '') + '</div></td>' +
       '<td><div class="t-strong">' + esc(dName(c.distributorId)) + '</div>' +
         '<div class="t-sub">' + esc((D(c.distributorId) || {}).city || '') + ' · ' + c.distributorId + '</div></td>' +
@@ -1001,6 +1013,42 @@ function viewSchemes() {
     }).join('') + '</div></div>' + body + '</div>';
 }
 
+/* =============================== ROLE DEMO =============================== */
+var ROLE_PROFILE = {
+  'Super Admin':   { name: 'Swapan Mukherjee', sub: 'Super Admin · Head Office', av: 'SM' },
+  'HQ Admin':      { name: 'Lux HQ Admin',     sub: 'Head Office · Kolkata',     av: 'LH' },
+  'RSM':           { name: 'Sujata Mitra',     sub: 'RSM · West Bengal',         av: 'SM' },
+  'Sales Officer': { name: 'Pritam Dey',       sub: 'Sales Officer · Kolkata N', av: 'PD' },
+  'Finance':       { name: 'Anjali Chatterjee',sub: 'Finance · Head Office',     av: 'AC' },
+  'Distributor':   { name: 'Eastern Distributors', sub: 'Distributor · LX-D-78231', av: 'ED' },
+  'Retailer':      { name: 'Rahul Stores',     sub: 'Retailer · R-10025',        av: 'RS' }
+};
+
+function paintRole() {
+  var role = state.session.role;
+  var p = ROLE_PROFILE[role] || ROLE_PROFILE['HQ Admin'];
+  document.getElementById('profile-name').textContent = p.name;
+  document.getElementById('profile-sub').textContent = p.sub;
+  document.getElementById('profile-av').textContent = p.av;
+  var sel = document.getElementById('role-switch');
+  if (sel && sel.value !== role) sel.value = role;
+  document.body.classList.toggle('role-limited', role !== 'Super Admin' && role !== 'HQ Admin');
+}
+
+function noAccess(route) {
+  var role = state.session.role;
+  var mod = null;
+  state.data.modules.forEach(function (m) { if (m.key === route) mod = m; });
+  return '<div class="card"><div class="card-body"><div class="empty">' +
+    '<div class="noacc-ico"></div>' +
+    '<h2 style="margin:10px 0 6px">No access</h2>' +
+    '<p>The <strong>' + esc(role) + '</strong> role cannot view ' +
+    '<strong>' + esc(mod ? mod.name : route) + '</strong>.</p>' +
+    '<p class="t-sub">Change the role in “Viewing as” at the top right, or adjust the matrix in ' +
+    '<a class="link" href="#/users">User Management → Roles &amp; Permissions</a>.</p>' +
+    '</div></div></div>';
+}
+
 /* ================================ ROUTING ================================ */
 function parseHash() {
   var h = (location.hash || '#/dashboard').replace(/^#/, '');
@@ -1044,22 +1092,45 @@ function render() {
     case 'retailers':          html = r.id ? viewRetailerDetail(r.id) : viewRetailers(); break;
     case 'approvals':          html = viewApprovals(); break;
     case 'schemes':            html = viewSchemes(); break;
-    default:                   html = viewDashboard();
+    default:
+      html = LUXMOD.renderRoute(r.route, r.id);
+      if (html === null) html = viewDashboard();
   }
+
+  /* role gate (demo only) */
+  if (!LUXMOD.can(r.route === 'dashboard' ? 'dashboard' : r.route, 'view')) {
+    html = noAccess(r.route);
+  }
+
   view.innerHTML = html;
   window.scrollTo(0, 0);
+  LUXMOD.mount(r.route);
 
-  /* sidebar active state + badges */
+  /* sidebar active state, role visibility + badges */
   var links = document.querySelectorAll('#sidebar-nav a');
   for (var i = 0; i < links.length; i++) {
-    links[i].classList.toggle('is-active', links[i].getAttribute('data-route') === r.route);
+    var rt = links[i].getAttribute('data-route');
+    links[i].classList.toggle('is-active', rt === r.route);
+    links[i].hidden = !LUXMOD.can(rt, 'view');
   }
+  var groups = document.querySelectorAll('#sidebar-nav .nav-group');
+  for (var g = 0; g < groups.length; g++) {
+    var node = groups[g].nextElementSibling, any = false;
+    while (node && node.tagName === 'A') { if (!node.hidden) any = true; node = node.nextElementSibling; }
+    groups[g].hidden = !any;
+  }
+
   var pending = state.data.consolidated.filter(function (c) { return c.status === 'pending'; }).length;
   var apr = state.data.approvals.filter(function (a) { return a.status === 'Pending'; }).length;
+  var credAl = LUXMOD.creditAlerts().length;
+  var redeem = state.data.redemptions.filter(function (x) { return x.status === 'Pending'; }).length;
   document.getElementById('nav-badge-dorders').textContent = pending ? String(pending) : '';
   document.getElementById('nav-badge-approvals').textContent = apr ? String(apr) : '';
+  document.getElementById('nav-badge-credit').textContent = credAl ? String(credAl) : '';
+  document.getElementById('nav-badge-rewards').textContent = redeem ? String(redeem) : '';
   var unread = state.data.notifications.filter(function (n) { return n.unread; }).length;
   document.getElementById('notif-dot').textContent = unread ? ' ' : '';
+  paintRole();
 
   /* clean the ?o= / ?q= off the URL so refresh is tidy */
   if (r.query.o || r.query.q) {
@@ -1076,6 +1147,8 @@ function onClick(e) {
     return null;
   }
   var n;
+
+  if (LUXMOD.handleClick(e, up)) return;
 
   if ((n = up('data-toggle'))) {
     e.preventDefault();
@@ -1113,6 +1186,8 @@ function onClick(e) {
 
 function onInput(e) {
   var t = e.target;
+  var mod = LUXMOD.handleInput(t);
+  if (mod) { rerenderKeepFocus(mod); return; }
   if (t.id === 'dorder-q') { state.ui.dOrderQ = t.value; rerenderKeepFocus(t.id); return; }
   if (t.id === 'rorder-q') { state.ui.rOrderQ = t.value; rerenderKeepFocus(t.id); return; }
   if (t.id === 'dist-q')   { state.ui.distQ  = t.value; rerenderKeepFocus(t.id); return; }
@@ -1122,6 +1197,15 @@ function onInput(e) {
 
 function onChange(e) {
   var t = e.target;
+  if (t.id === 'role-switch') {
+    state.session.role = t.value;
+    save();
+    toast('Viewing as ' + t.value, 'Sidebar modules are filtered to this role (demo only).');
+    if (!LUXMOD.can(parseHash().route, 'view')) location.hash = '#/dashboard';
+    render();
+    return;
+  }
+  if (LUXMOD.handleChange(t)) return;
   if (t.id === 'rorder-dist') { state.ui.rOrderDist = t.value; render(); }
   if (t.id === 'ret-dist')    { state.ui.retDist   = t.value; render(); }
   if (t.id === 'ret-tier')    { state.ui.retTier   = t.value; render(); }
@@ -1239,10 +1323,29 @@ function wireLogin() {
   }
 }
 
+/* ===================== shared surface for js/modules.js =================== */
+function publishApi() {
+  window.LUXAPP = {
+    get state() { return state; },
+    inr: inr, num: num, lakh: lakh, esc: esc, initials: initials, maskPhone: maskPhone,
+    D: D, R: R, RO: RO, CO: CO, dName: dName, rName: rName,
+    roStatus: roStatus, CSTATUS: CSTATUS, CSTATUS_ORDER: CSTATUS_ORDER,
+    kpi: kpi, kv: kv, retailerPill: retailerPill,
+    toast: toast, modal: modal, save: save, render: render
+  };
+}
+
 /* ================================== BOOT ================================= */
 function boot() {
   load();
+  publishApi();
   wireLogin();
+
+  /* role switcher */
+  var rs = document.getElementById('role-switch');
+  rs.innerHTML = state.data.roles.map(function (r) {
+    return '<option value="' + esc(r) + '"' + (state.session.role === r ? ' selected' : '') + '>' + esc(r) + '</option>';
+  }).join('');
 
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
@@ -1273,9 +1376,10 @@ function boot() {
 
   document.getElementById('reset-demo').addEventListener('click', function (e) {
     e.preventDefault();
-    var wasLoggedIn = state.session.loggedIn;
+    var wasLoggedIn = state.session.loggedIn, wasRole = state.session.role;
     state = freshState();
     state.session.loggedIn = wasLoggedIn;
+    state.session.role = wasRole;
     save();
     location.hash = '#/dashboard';
     render();
