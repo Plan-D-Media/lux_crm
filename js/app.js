@@ -24,6 +24,7 @@ function freshState() {
       /* ---- add-on modules ---- */
       mapView: 'map', mapDist: 'all', mapStatus: 'all', mapBrand: 'all',
       mapGaps: true, mapSel: null, treeOpen: { 'LX-D-78231': true },
+      offerTab: 'schemes', offerSel: null, offerAud: 'all', offerQ: '',
       rewardTab: 'ledger', rewardQ: '', rewardType: 'all',
       creditKind: 'all', creditRisk: 'all', creditQ: '',
       stRole: 'all', stQ: '',

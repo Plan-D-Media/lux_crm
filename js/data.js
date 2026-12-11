@@ -393,6 +393,140 @@ var LUX_SEED = (function () {
     { id: 'PT-9011', date: '12 Dec 2025', retailerId: 'R-10031', ref: 'D-3238',       type: 'Earned',   points: 606,  note: 'Order value ₹48,500 @ Gold' }
   ];
 
+
+  /* ------------------------------------------------------- schemes & offers
+     Target-based schemes/offers with per-participant completion tracking.
+     A scheme carries one target per audience it applies to; progress rows
+     hold what each retailer / distributor has done against it.
+     metric: 'value' (₹ billed) | 'packs' (eligible packs)                   */
+  var OFFERS = [
+    {
+      id: 'OF-W26', name: 'Winter Scheme 2026', type: 'Winter Offer', audience: 'Both',
+      from: '10 Nov 2026', to: '31 Jan 2027', status: 'Active', metric: 'value',
+      targets: { Distributor: 400000, Retailer: 75000 },
+      criteria: 'Billed purchase of Lux Thermals and winter innerwear inside the scheme window',
+      reward: '5% billing benefit + 2,500 bonus points on completion',
+      eligible: 'Lux Thermals · Lux Cozi winter innerwear',
+      scope: 'All authorised distributors and their mapped retailers'
+    },
+    {
+      id: 'OF-TH26', name: 'Thermal Push — East', type: 'Product Promotion', audience: 'Distributor',
+      from: '1 Nov 2026', to: '31 Dec 2026', status: 'Active', metric: 'packs',
+      targets: { Distributor: 600 },
+      criteria: '600 eligible thermal packs lifted in the scheme window',
+      reward: '₹30 per pack billing benefit + next-slab unlock',
+      eligible: 'Lux Thermals full range',
+      scope: 'East zone distributors'
+    },
+    {
+      id: 'OF-RT26', name: 'Retailer Festive Bonus', type: 'Brand-specific Scheme', audience: 'Retailer',
+      from: '15 Oct 2026', to: '15 Dec 2026', status: 'Active', metric: 'value',
+      targets: { Retailer: 50000 },
+      criteria: '₹50,000 billed across any authorised Lux brand',
+      reward: '1,500 bonus points + counter display kit',
+      eligible: 'All authorised brands',
+      scope: 'Active retailers across the network'
+    },
+    {
+      id: 'OF-CR26', name: 'Core Range Volume Drive', type: 'Product Promotion', audience: 'Both',
+      from: '1 Sep 2026', to: '31 Oct 2026', status: 'Closed', metric: 'value',
+      targets: { Distributor: 250000, Retailer: 40000 },
+      criteria: 'Consolidated purchase of LV1001, LV1002 and LB2001',
+      reward: 'Slab benefit ₹8 per piece on the core range',
+      eligible: 'LV1001 · LV1002 · LB2001',
+      scope: 'East zone'
+    },
+    {
+      id: 'OF-S27', name: 'Summer Essentials Drive', type: 'Summer Offer', audience: 'Both',
+      from: '1 Apr 2027', to: '31 May 2027', status: 'Scheduled', metric: 'value',
+      targets: { Distributor: 300000, Retailer: 60000 },
+      criteria: 'Vests, briefs and socks — minimum 10 packs per order',
+      reward: 'Volume slab benefit confirmed by Lux at billing',
+      eligible: 'Vests · briefs · socks',
+      scope: 'All authorised distributors'
+    }
+  ];
+
+  /* offerId, kind, refId, achieved, orders, enrolled on, last activity */
+  function OP(offerId, kind, refId, achieved, orders, joined, last) {
+    return { offerId: offerId, kind: kind, refId: refId, achieved: achieved,
+             orders: orders, joined: joined, last: last || '—' };
+  }
+  var OFFER_PROGRESS = [
+    /* -------------------------------------------------- Winter Scheme 2026 */
+    OP('OF-W26', 'Distributor', 'LX-D-78231', 412000, 7, '10 Nov 2026', '27 Nov 2026'),
+    OP('OF-W26', 'Distributor', 'LX-D-78256', 395000, 6, '10 Nov 2026', '25 Nov 2026'),
+    OP('OF-W26', 'Distributor', 'LX-D-78244', 268000, 5, '11 Nov 2026', '26 Nov 2026'),
+    OP('OF-W26', 'Distributor', 'LX-D-78263', 142000, 3, '14 Nov 2026', '20 Nov 2026'),
+    OP('OF-W26', 'Distributor', 'LX-D-78271',      0, 0, '18 Nov 2026', '—'),
+    OP('OF-W26', 'Retailer',    'R-10127',     96300, 5, '12 Nov 2026', '25 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10104',     82400, 4, '11 Nov 2026', '24 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10025',     78500, 4, '10 Nov 2026', '26 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10042',     75000, 3, '10 Nov 2026', '26 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10031',     61200, 3, '10 Nov 2026', '27 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10142',     52700, 3, '13 Nov 2026', '20 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10090',     45600, 2, '12 Nov 2026', '27 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10055',     34800, 2, '11 Nov 2026', '26 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10112',     28900, 2, '12 Nov 2026', '24 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10135',     18200, 1, '20 Nov 2026', '25 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10073',     12500, 1, '11 Nov 2026', '18 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10150',      9400, 1, '14 Nov 2026', '20 Nov 2026'),
+    OP('OF-W26', 'Retailer',    'R-10081',         0, 0, '11 Nov 2026', '—'),
+    OP('OF-W26', 'Retailer',    'R-10119',         0, 0, '13 Nov 2026', '—'),
+    OP('OF-W26', 'Retailer',    'R-10158',         0, 0, '18 Nov 2026', '—'),
+
+    /* ------------------------------------------------- Thermal Push — East */
+    OP('OF-TH26', 'Distributor', 'LX-D-78231', 642, 7, '1 Nov 2026',  '27 Nov 2026'),
+    OP('OF-TH26', 'Distributor', 'LX-D-78256', 585, 6, '1 Nov 2026',  '25 Nov 2026'),
+    OP('OF-TH26', 'Distributor', 'LX-D-78244', 418, 5, '2 Nov 2026',  '26 Nov 2026'),
+    OP('OF-TH26', 'Distributor', 'LX-D-78263', 196, 3, '5 Nov 2026',  '20 Nov 2026'),
+    OP('OF-TH26', 'Distributor', 'LX-D-78271',   0, 0, '8 Nov 2026',  '—'),
+
+    /* --------------------------------------------- Retailer Festive Bonus */
+    OP('OF-RT26', 'Retailer', 'R-10127', 74800, 6, '15 Oct 2026', '25 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10104', 61500, 5, '15 Oct 2026', '24 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10025', 52400, 4, '15 Oct 2026', '26 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10055', 50000, 4, '16 Oct 2026', '26 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10031', 48900, 4, '15 Oct 2026', '27 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10142', 38600, 3, '18 Oct 2026', '20 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10042', 31200, 3, '15 Oct 2026', '26 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10090', 27600, 2, '17 Oct 2026', '27 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10135', 22100, 2, '20 Nov 2026', '25 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10112', 19400, 2, '16 Oct 2026', '24 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10150', 14200, 1, '19 Oct 2026', '20 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10073', 11800, 1, '15 Oct 2026', '18 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10158',  6300, 1, '22 Oct 2026', '26 Nov 2026'),
+    OP('OF-RT26', 'Retailer', 'R-10081',     0, 0, '15 Oct 2026', '—'),
+    OP('OF-RT26', 'Retailer', 'R-10119',     0, 0, '18 Oct 2026', '—'),
+
+    /* ------------------------------------------- Core Range Volume Drive */
+    OP('OF-CR26', 'Distributor', 'LX-D-78231', 286000, 6, '1 Sep 2026',  '28 Oct 2026'),
+    OP('OF-CR26', 'Distributor', 'LX-D-78256', 250000, 5, '1 Sep 2026',  '30 Oct 2026'),
+    OP('OF-CR26', 'Distributor', 'LX-D-78244', 231000, 5, '1 Sep 2026',  '29 Oct 2026'),
+    OP('OF-CR26', 'Distributor', 'LX-D-78263', 118000, 3, '4 Sep 2026',  '24 Oct 2026'),
+    OP('OF-CR26', 'Distributor', 'LX-D-78271',  64000, 2, '6 Sep 2026',  '18 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10127',     58300, 5, '1 Sep 2026',  '30 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10025',     44200, 4, '1 Sep 2026',  '29 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10104',     41600, 4, '2 Sep 2026',  '28 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10031',     39800, 3, '1 Sep 2026',  '31 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10142',     33100, 3, '3 Sep 2026',  '26 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10042',     26400, 2, '1 Sep 2026',  '22 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10112',     15900, 2, '2 Sep 2026',  '19 Oct 2026'),
+    OP('OF-CR26', 'Retailer',    'R-10150',      8700, 1, '5 Sep 2026',  '14 Oct 2026'),
+
+    /* ------------------------------------------ Summer Essentials Drive */
+    OP('OF-S27', 'Distributor', 'LX-D-78231', 0, 0, '24 Nov 2026', '—'),
+    OP('OF-S27', 'Distributor', 'LX-D-78244', 0, 0, '24 Nov 2026', '—'),
+    OP('OF-S27', 'Distributor', 'LX-D-78256', 0, 0, '25 Nov 2026', '—'),
+    OP('OF-S27', 'Distributor', 'LX-D-78263', 0, 0, '25 Nov 2026', '—'),
+    OP('OF-S27', 'Distributor', 'LX-D-78271', 0, 0, '26 Nov 2026', '—'),
+    OP('OF-S27', 'Retailer',    'R-10025',    0, 0, '24 Nov 2026', '—'),
+    OP('OF-S27', 'Retailer',    'R-10031',    0, 0, '24 Nov 2026', '—'),
+    OP('OF-S27', 'Retailer',    'R-10104',    0, 0, '25 Nov 2026', '—'),
+    OP('OF-S27', 'Retailer',    'R-10127',    0, 0, '25 Nov 2026', '—'),
+    OP('OF-S27', 'Retailer',    'R-10142',    0, 0, '26 Nov 2026', '—')
+  ];
+
   /* ---------------------------------------------------------- notifications */
   var NOTIFICATIONS = [
     { id: 'N-1', title: 'New consolidated order', body: 'LUX-D-78231 from Eastern Distributors · ₹3,90,000 awaiting confirmation.', at: '27 Nov 2026, 11:56 AM', unread: true,  route: '#/distributor-orders' },
@@ -551,6 +685,7 @@ var LUX_SEED = (function () {
     { key: 'approvals',          name: 'Approvals' },
     { key: 'credit',             name: 'Credit' },
     { key: 'schemes',            name: 'Schemes & Loyalty' },
+    { key: 'offers',             name: 'Schemes & Offers' },
     { key: 'rewards',            name: 'Reward Points' },
     { key: 'sales-team',         name: 'Sales Team' },
     { key: 'users',              name: 'User Management' },
@@ -566,43 +701,43 @@ var LUX_SEED = (function () {
     'Super Admin': {
       dashboard: P(1,1,1,1,1), 'distributor-orders': P(1,1,1,1,1), 'retailer-orders': P(1,1,1,1,1),
       distributors: P(1,1,1,1,1), retailers: P(1,1,1,1,1), map: P(1,1,1,1,1), approvals: P(1,1,1,1,1),
-      credit: P(1,1,1,1,1), schemes: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,1,1),
+      credit: P(1,1,1,1,1), schemes: P(1,1,1,1,1), offers: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,1,1),
       users: P(1,1,1,1,1), reports: P(1,1,1,1,1)
     },
     'HQ Admin': {
       dashboard: P(1,0,0,0,1), 'distributor-orders': P(1,1,1,1,1), 'retailer-orders': P(1,0,1,0,1),
       distributors: P(1,1,1,1,1), retailers: P(1,1,1,1,1), map: P(1,0,0,0,1), approvals: P(1,0,1,1,1),
-      credit: P(1,0,1,1,1), schemes: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,0,1),
+      credit: P(1,0,1,1,1), schemes: P(1,1,1,1,1), offers: P(1,1,1,1,1), rewards: P(1,1,1,1,1), 'sales-team': P(1,1,1,0,1),
       users: P(1,0,0,0,0), reports: P(1,0,0,0,1)
     },
     'RSM': {
       dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,0,1,0,1), 'retailer-orders': P(1,0,0,0,1),
       distributors: P(1,0,1,0,1), retailers: P(1,1,1,0,1), map: P(1,0,0,0,0), approvals: P(1,0,0,1,0),
-      credit: P(1,0,0,0,1), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,1,0,1),
+      credit: P(1,0,0,0,1), schemes: P(1,0,0,0,0), offers: P(1,0,0,0,1), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,1,0,1),
       users: P(0,0,0,0,0), reports: P(1,0,0,0,1)
     },
     'Sales Officer': {
       dashboard: P(1,0,0,0,0), 'distributor-orders': P(0,0,0,0,0), 'retailer-orders': P(1,1,0,0,0),
       distributors: P(1,0,0,0,0), retailers: P(1,1,1,0,0), map: P(1,0,0,0,0), approvals: P(0,0,0,0,0),
-      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), offers: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(1,0,0,0,0),
       users: P(0,0,0,0,0), reports: P(1,0,0,0,0)
     },
     'Finance': {
       dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,0,0,1,1), 'retailer-orders': P(1,0,0,0,1),
       distributors: P(1,0,0,0,1), retailers: P(1,0,0,0,1), map: P(0,0,0,0,0), approvals: P(1,0,0,1,0),
-      credit: P(1,1,1,1,1), schemes: P(1,0,0,0,0), rewards: P(1,0,0,1,1), 'sales-team': P(0,0,0,0,0),
+      credit: P(1,1,1,1,1), schemes: P(1,0,0,0,0), offers: P(1,0,0,0,1), rewards: P(1,0,0,1,1), 'sales-team': P(0,0,0,0,0),
       users: P(0,0,0,0,0), reports: P(1,0,0,0,1)
     },
     'Distributor': {
       dashboard: P(1,0,0,0,0), 'distributor-orders': P(1,1,0,0,0), 'retailer-orders': P(1,0,1,0,0),
       distributors: P(0,0,0,0,0), retailers: P(1,0,0,0,0), map: P(0,0,0,0,0), approvals: P(0,0,0,0,0),
-      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), offers: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
       users: P(0,0,0,0,0), reports: P(0,0,0,0,0)
     },
     'Retailer': {
       dashboard: P(1,0,0,0,0), 'distributor-orders': P(0,0,0,0,0), 'retailer-orders': P(1,1,0,0,0),
       distributors: P(0,0,0,0,0), retailers: P(0,0,0,0,0), map: P(0,0,0,0,0), approvals: P(0,0,0,0,0),
-      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
+      credit: P(0,0,0,0,0), schemes: P(1,0,0,0,0), offers: P(1,0,0,0,0), rewards: P(1,0,0,0,0), 'sales-team': P(0,0,0,0,0),
       users: P(0,0,0,0,0), reports: P(0,0,0,0,0)
     }
   };
@@ -649,7 +784,7 @@ var LUX_SEED = (function () {
   var MONTH_LABELS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   return {
-    version: 5,
+    version: 6,
     geo: GEO,
     coverageGaps: COVERAGE_GAPS,
     rewardRules: REWARD_RULES,
@@ -672,6 +807,8 @@ var LUX_SEED = (function () {
     consolidated: CONSOLIDATED,
     approvals: APPROVALS,
     schemes: SCHEMES,
+    offers: OFFERS,
+    offerProgress: OFFER_PROGRESS,
     tiers: TIERS,
     pointsLedger: POINTS_LEDGER,
     notifications: NOTIFICATIONS,

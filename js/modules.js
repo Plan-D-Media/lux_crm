@@ -1737,6 +1737,363 @@ function exportReport(id) {
 }
 
 /* ========================================================================= */
+/* ========================== 7. SCHEMES & OFFERS ========================== */
+/* ========================================================================= */
+/* A scheme/offer carries one target per audience it applies to. Progress rows
+   (data.offerProgress) hold what each retailer / distributor has done against
+   it, which gives completion tracking and the per-scheme leaderboard.        */
+
+function OFF(id) {
+  var l = S().data.offers;
+  for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+  return null;
+}
+function offerAudiences(o) { return o.audience === 'Both' ? ['Retailer', 'Distributor'] : [o.audience]; }
+function offerTarget(o, kind) { return (o.targets && o.targets[kind]) || 0; }
+function offerMetric(o, n) { return o.metric === 'packs' ? num(n) + ' packs' : inr(n); }
+function offerRows(offerId) {
+  return S().data.offerProgress.filter(function (p) { return p.offerId === offerId; });
+}
+function offerPct(o, p) {
+  var t = offerTarget(o, p.kind);
+  if (!t) return 0;
+  return Math.min(100, Math.floor(p.achieved / t * 100));
+}
+function offerState(o, p) {
+  var t = offerTarget(o, p.kind);
+  if (t && p.achieved >= t) return { key: 'Completed',   pill: 'pill-green' };
+  if (p.achieved <= 0)      return { key: 'Not started', pill: 'pill-grey' };
+  return { key: 'In progress', pill: 'pill-amber' };
+}
+function offerCounts(o) {
+  var c = { total: 0, Completed: 0, 'In progress': 0, 'Not started': 0, sum: 0 };
+  offerRows(o.id).forEach(function (p) {
+    c.total++; c[offerState(o, p).key]++; c.sum += offerPct(o, p);
+  });
+  c.avg = c.total ? Math.round(c.sum / c.total) : 0;
+  return c;
+}
+function offerStatusPill(s) {
+  var m = { Active: 'pill-green', Scheduled: 'pill-blue', Closed: 'pill-grey' };
+  return '<span class="pill ' + (m[s] || 'pill-grey') + '">' + esc(s) + '</span>';
+}
+function offerTargetCell(o) {
+  return offerAudiences(o).map(function (k) {
+    return '<div><span class="t-sub">' + k + '</span> <strong>' + offerMetric(o, offerTarget(o, k)) + '</strong></div>';
+  }).join('');
+}
+function pName(p) { return p.kind === 'Distributor' ? dName(p.refId) : rName(p.refId); }
+function pHref(p) { return (p.kind === 'Distributor' ? '#/distributors/' : '#/retailers/') + p.refId; }
+function pSub(p) {
+  if (p.kind === 'Distributor') { var d = D(p.refId); return d ? d.city + ' · ' + d.state : p.refId; }
+  var r = R(p.refId); return r ? dName(r.distributorId) : p.refId;
+}
+function kindPill(k) {
+  return '<span class="pill ' + (k === 'Distributor' ? 'pill-blue' : 'pill-maroon') + '">' + esc(k) + '</span>';
+}
+function progCell(o, p) {
+  var a = offerPct(o, p), done = offerState(o, p).key === 'Completed';
+  return '<div class="prog"><div class="prog-track"><div class="prog-fill' + (done ? ' is-done' : '') +
+    '" style="width:' + a + '%"></div></div><span class="prog-n">' + a + '%</span></div>';
+}
+function selectedOffer() {
+  var d = S().data, ui = S().ui, i;
+  var o = ui.offerSel ? OFF(ui.offerSel) : null;
+  if (o) return o;
+  for (i = 0; i < d.offers.length; i++) if (d.offers[i].status === 'Active') return d.offers[i];
+  return d.offers[0] || null;
+}
+function offerFilteredRows(o) {
+  var ui = S().ui, q = (ui.offerQ || '').trim().toLowerCase();
+  return offerRows(o.id).filter(function (p) {
+    if (ui.offerAud !== 'all' && p.kind !== ui.offerAud) return false;
+    if (q && (pName(p) + ' ' + p.refId + ' ' + pSub(p)).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+}
+function offerRanked(o) {
+  return offerFilteredRows(o).slice().sort(function (a, b) {
+    var pa = offerPct(o, a), pb = offerPct(o, b);
+    if (pb !== pa) return pb - pa;
+    return b.achieved - a.achieved;
+  });
+}
+function offerSelect(o) {
+  return '<select class="inp" id="offer-sel">' + S().data.offers.map(function (x) {
+    return '<option value="' + x.id + '"' + (o && x.id === o.id ? ' selected' : '') + '>' +
+      esc(x.name) + ' · ' + esc(x.audience) + ' · ' + esc(x.status) + '</option>';
+  }).join('') + '</select>';
+}
+function offerAudChips(o) {
+  var ui = S().ui, kinds = offerAudiences(o);
+  if (kinds.length < 2) return '';
+  var rows = offerRows(o.id);
+  function n(k) { return k === 'all' ? rows.length : rows.filter(function (p) { return p.kind === k; }).length; }
+  return [['all', 'All participants'], ['Retailer', 'Retailers'], ['Distributor', 'Distributors']].map(function (c) {
+    return '<button class="chip' + (ui.offerAud === c[0] ? ' is-active' : '') + '" data-offer-aud="' + c[0] + '">' +
+      c[1] + '<span class="c-n">' + n(c[0]) + '</span></button>';
+  }).join('');
+}
+function offerHead(o) {
+  return '<div class="card-body"><div class="note">' +
+    '<strong>' + esc(o.name) + '</strong> · ' + esc(o.from) + ' – ' + esc(o.to) + ' · ' + esc(o.audience) +
+    '<br><strong>Target / criteria:</strong> ' + esc(o.criteria) + ' — ' +
+    offerAudiences(o).map(function (k) { return k + ' ' + offerMetric(o, offerTarget(o, k)); }).join(' · ') +
+    '<br><strong>Reward:</strong> ' + esc(o.reward) +
+    '</div></div>';
+}
+
+/* -------------------------------------------------- tab 1 · scheme listing */
+function offersListTab() {
+  var d = S().data;
+  return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+    '<th>Scheme / offer</th><th>Target audience</th><th>Validity</th><th>Target</th>' +
+    '<th>Criteria</th><th>Reward</th><th class="num">Participants</th><th class="num">Completed</th>' +
+    '<th>Status</th><th class="num"></th></tr></thead><tbody>' +
+  (d.offers.length ? d.offers.map(function (o) {
+    var c = offerCounts(o);
+    return '<tr><td><span class="t-id">' + esc(o.id) + '</span><div class="t-strong">' + esc(o.name) + '</div>' +
+        '<div class="t-sub">' + esc(o.type) + '</div></td>' +
+      '<td>' + offerAudiences(o).map(kindPill).join(' ') + '</td>' +
+      '<td>' + esc(o.from) + '<div class="t-sub">to ' + esc(o.to) + '</div></td>' +
+      '<td>' + offerTargetCell(o) + '</td>' +
+      '<td class="t-sub">' + esc(o.criteria) + '<div class="t-sub">' + esc(o.eligible) + '</div></td>' +
+      '<td class="t-sub">' + esc(o.reward) + '</td>' +
+      '<td class="num">' + num(c.total) + '</td>' +
+      '<td class="num t-strong">' + num(c.Completed) + '</td>' +
+      '<td>' + offerStatusPill(o.status) + '</td>' +
+      '<td class="num"><button class="btn btn-ghost btn-sm" data-offer-track="' + o.id + '">Track</button></td></tr>';
+  }).join('') : '<tr><td colspan="10"><div class="empty">No schemes yet. Use “+ Create scheme”.</div></td></tr>') +
+  '</tbody></table></div>';
+}
+
+/* ---------------------------------------------- tab 2 · completion tracking */
+function offersCompletionTab(o) {
+  if (!o) return '<div class="card-body"><div class="empty">No scheme selected.</div></div>';
+  var rows = offerFilteredRows(o), c = offerCounts(o);
+  return offerHead(o) +
+  '<div class="card-body">' +
+    '<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">' +
+      kpi('Completed', num(c.Completed), 'of ' + c.total + ' enrolled', 'k-good') +
+      kpi('In progress', num(c['In progress']), 'Towards target') +
+      kpi('Not started', num(c['Not started']), 'No billing yet') +
+      kpi('Average progress', c.avg + '%', 'Across every participant') +
+    '</div></div>' +
+  '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+    '<th>Participant</th><th>Type</th><th>Mapped to / region</th>' +
+    '<th class="num">Target</th><th class="num">Achieved</th><th>Progress</th>' +
+    '<th class="num">Orders</th><th>Last activity</th><th>Status</th></tr></thead><tbody>' +
+  (rows.length ? rows.map(function (p) {
+    var st = offerState(o, p);
+    return '<tr><td><div class="t-strong"><a class="link" href="' + pHref(p) + '">' + esc(pName(p)) + '</a></div>' +
+        '<div class="t-sub">' + esc(p.refId) + ' · enrolled ' + esc(p.joined) + '</div></td>' +
+      '<td>' + kindPill(p.kind) + '</td>' +
+      '<td class="t-sub">' + esc(pSub(p)) + '</td>' +
+      '<td class="num">' + offerMetric(o, offerTarget(o, p.kind)) + '</td>' +
+      '<td class="num t-strong">' + offerMetric(o, p.achieved) + '</td>' +
+      '<td>' + progCell(o, p) + '</td>' +
+      '<td class="num">' + num(p.orders) + '</td>' +
+      '<td class="t-sub">' + esc(p.last) + '</td>' +
+      '<td><span class="pill ' + st.pill + '">' + st.key + '</span></td></tr>';
+  }).join('') : '<tr><td colspan="9"><div class="empty">No participant matches this filter.</div></td></tr>') +
+  '</tbody></table></div>';
+}
+
+/* --------------------------------------------------- tab 3 · ranking / board */
+function offersRankTab(o) {
+  if (!o) return '<div class="card-body"><div class="empty">No scheme selected.</div></div>';
+  var ranked = offerRanked(o);
+  var top = ranked.slice(0, 10).map(function (p) {
+    return { name: '<a class="link" href="' + pHref(p) + '">' + esc(pName(p)) + '</a>',
+             sub: p.kind + ' · ' + offerMetric(o, p.achieved) + ' of ' + offerMetric(o, offerTarget(o, p.kind)),
+             value: offerPct(o, p), display: offerPct(o, p) + '%' };
+  });
+  return offerHead(o) +
+  (top.length ? '<div class="card-head"><h2>Top 10 by progress</h2>' +
+      '<span class="sub">Ranked on % of target' + (S().ui.offerAud !== 'all' ? ' · ' + S().ui.offerAud + 's only' : '') + '</span></div>' +
+      '<div class="card-body">' + hbars(top) + '</div>' : '') +
+  '<div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+    '<th class="num">Rank</th><th>Participant</th><th>Type</th><th>Mapped to / region</th>' +
+    '<th class="num">Target</th><th class="num">Achieved</th><th>Progress</th>' +
+    '<th class="num">Orders</th><th>Status</th></tr></thead><tbody>' +
+  (ranked.length ? ranked.map(function (p, i) {
+    var st = offerState(o, p);
+    return '<tr><td class="num"><span class="rank' + (i < 3 ? ' rank-' + (i + 1) : '') + '">' + (i + 1) + '</span></td>' +
+      '<td><div class="t-strong"><a class="link" href="' + pHref(p) + '">' + esc(pName(p)) + '</a></div>' +
+        '<div class="t-sub">' + esc(p.refId) + '</div></td>' +
+      '<td>' + kindPill(p.kind) + '</td>' +
+      '<td class="t-sub">' + esc(pSub(p)) + '</td>' +
+      '<td class="num">' + offerMetric(o, offerTarget(o, p.kind)) + '</td>' +
+      '<td class="num t-strong">' + offerMetric(o, p.achieved) + '</td>' +
+      '<td>' + progCell(o, p) + '</td>' +
+      '<td class="num">' + num(p.orders) + '</td>' +
+      '<td><span class="pill ' + st.pill + '">' + st.key + '</span></td></tr>';
+  }).join('') : '<tr><td colspan="9"><div class="empty">Nobody is enrolled in this scheme yet.</div></td></tr>') +
+  '</tbody></table></div>';
+}
+
+function viewOffers() {
+  var d = S().data, ui = S().ui;
+  var tab = ui.offerTab || 'schemes';
+  var o = selectedOffer();
+  var active = d.offers.filter(function (x) { return x.status === 'Active'; });
+  var done = 0, live = 0, sum = 0, n = 0;
+  d.offers.forEach(function (x) {
+    var c = offerCounts(x);
+    done += c.Completed;
+    if (x.status === 'Active') { live += c.total; sum += c.sum; n += c.total; }
+  });
+
+  var toolbar = tab === 'schemes'
+    ? '<button class="btn btn-primary" id="btn-add-offer">+ Create scheme</button>'
+    : offerSelect(o) + '<button class="btn btn-ghost" data-offer-export="' + tab + '">⤓ Export CSV</button>';
+
+  var body, chips;
+  if (tab === 'completion')   { body = offersCompletionTab(o); chips = o ? offerAudChips(o) : ''; }
+  else if (tab === 'ranking') { body = offersRankTab(o);       chips = o ? offerAudChips(o) : ''; }
+  else                        { body = offersListTab();        chips = ''; }
+
+  return '' +
+  '<div class="page-head"><div><h1>Schemes &amp; Offers</h1>' +
+    '<p>Target-based schemes published to the distributor and retailer apps, with completion tracking and a per-scheme leaderboard.</p></div>' +
+    '<span class="spacer"></span>' +
+    (tab === 'completion' ? '<input class="inp" id="offer-q" type="search" placeholder="Search retailer, distributor…" value="' + esc(ui.offerQ || '') + '" style="min-width:250px">' : '') +
+    toolbar +
+  '</div>' +
+
+  '<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">' +
+    kpi('Active schemes', num(active.length), 'of ' + d.offers.length + ' published', 'k-good') +
+    kpi('Participants enrolled', num(live), 'Across active schemes') +
+    kpi('Targets completed', num(done), 'All schemes to date') +
+    kpi('Average progress', (n ? Math.round(sum / n) : 0) + '%', 'Active schemes') +
+  '</div>' +
+
+  '<div class="card"><div class="card-head"><div class="filters">' +
+    [['schemes', 'Schemes &amp; offers'], ['completion', 'Completion tracking'], ['ranking', 'Leaderboard']].map(function (t) {
+      return '<button class="chip' + (tab === t[0] ? ' is-active' : '') + '" data-offer-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') +
+    (chips ? '<span class="filters-sep"></span>' + chips : '') +
+  '</div></div>' + body + '</div>';
+}
+
+/* ------------------------------------------------------- create a scheme */
+function offerToday() {
+  return NOW.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][NOW.getMonth()] +
+    ' ' + NOW.getFullYear();
+}
+function enrolNetwork(offer) {
+  var d = S().data, today = offerToday(), kinds = offerAudiences(offer);
+  if (kinds.indexOf('Distributor') !== -1) {
+    d.distributors.forEach(function (x) {
+      d.offerProgress.push({ offerId: offer.id, kind: 'Distributor', refId: x.id,
+        achieved: 0, orders: 0, joined: today, last: '—' });
+    });
+  }
+  if (kinds.indexOf('Retailer') !== -1) {
+    d.retailers.forEach(function (x) {
+      if (x.status === 'Pending') return;   /* sign-up not approved yet */
+      d.offerProgress.push({ offerId: offer.id, kind: 'Retailer', refId: x.id,
+        achieved: 0, orders: 0, joined: today, last: '—' });
+    });
+  }
+}
+function createOffer() {
+  modal({
+    title: 'Create scheme / offer',
+    sub: 'Published to the distributor and retailer apps under Offers & Schemes.',
+    ok: 'Publish scheme',
+    body:
+      '<div class="form-row"><label for="o-name">Scheme name</label>' +
+      '<input id="o-name" class="inp" placeholder="e.g. Winter Scheme 2027"></div>' +
+      '<div class="form-2">' +
+        '<div class="form-row"><label for="o-aud">Target audience</label><select id="o-aud" class="inp">' +
+          '<option>Both</option><option>Retailer</option><option>Distributor</option></select></div>' +
+        '<div class="form-row"><label for="o-type">Type</label><select id="o-type" class="inp">' +
+          '<option>Winter Offer</option><option>Summer Offer</option>' +
+          '<option>Product Promotion</option><option>Brand-specific Scheme</option></select></div>' +
+      '</div>' +
+      '<div class="form-2">' +
+        '<div class="form-row"><label for="o-from">Start date</label><input id="o-from" class="inp" placeholder="1 Dec 2026"></div>' +
+        '<div class="form-row"><label for="o-to">End date</label><input id="o-to" class="inp" placeholder="31 Jan 2027"></div>' +
+      '</div>' +
+      '<div class="form-2">' +
+        '<div class="form-row"><label for="o-metric">Target measured in</label><select id="o-metric" class="inp">' +
+          '<option value="value">Order value (₹)</option><option value="packs">Eligible packs</option></select></div>' +
+        '<div class="form-row"><label for="o-status">Status</label><select id="o-status" class="inp">' +
+          '<option>Active</option><option>Scheduled</option></select></div>' +
+      '</div>' +
+      '<div class="form-2">' +
+        '<div class="form-row"><label for="o-td">Distributor target</label><input id="o-td" class="inp" inputmode="numeric" placeholder="400000"></div>' +
+        '<div class="form-row"><label for="o-tr">Retailer target</label><input id="o-tr" class="inp" inputmode="numeric" placeholder="75000"></div>' +
+      '</div>' +
+      '<div class="form-row"><label for="o-crit">Target / criteria</label>' +
+      '<input id="o-crit" class="inp" placeholder="e.g. Billed purchase of Lux Thermals in the scheme window"></div>' +
+      '<div class="form-row"><label for="o-reward">Reward</label>' +
+      '<input id="o-reward" class="inp" placeholder="e.g. 5% billing benefit + 2,500 bonus points"></div>' +
+      '<div class="form-row"><label for="o-elig">Eligible products</label>' +
+      '<input id="o-elig" class="inp" placeholder="e.g. Lux Thermals · Lux Cozi winter innerwear"></div>' +
+      '<div class="form-row"><label for="o-scope">Scope</label><select id="o-scope" class="inp">' +
+        '<option>All authorised distributors and their mapped retailers</option>' +
+        '<option>East zone</option>' +
+        S().data.distributors.map(function (x) { return '<option>' + esc(x.name) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<label class="chk mt16"><input type="checkbox" id="o-enrol" checked>' +
+      '<span>Enrol the eligible network now, at 0% progress</span></label>',
+    onOk: function (back) {
+      function v(id) { return back.querySelector(id).value.trim(); }
+      function n(id) { return Math.max(0, Math.round(Number(String(v(id)).replace(/[^\d.]/g, '')) || 0)); }
+      if (!v('#o-name')) { back.querySelector('#o-name').focus(); return false; }
+      var aud = v('#o-aud'), targets = {};
+      if (aud !== 'Retailer')    targets.Distributor = n('#o-td') || (v('#o-metric') === 'packs' ? 500 : 300000);
+      if (aud !== 'Distributor') targets.Retailer    = n('#o-tr') || (v('#o-metric') === 'packs' ? 60 : 50000);
+      var offer = {
+        id: 'OF-' + Math.floor(1000 + Math.random() * 8999),
+        name: v('#o-name'), type: v('#o-type'), audience: aud,
+        from: v('#o-from') || offerToday(), to: v('#o-to') || '—',
+        status: v('#o-status'), metric: v('#o-metric'), targets: targets,
+        criteria: v('#o-crit') || 'Billed purchase inside the scheme window',
+        reward: v('#o-reward') || 'Indicative billing benefit; confirmed by Lux at billing',
+        eligible: v('#o-elig') || 'All authorised products',
+        scope: v('#o-scope')
+      };
+      S().data.offers.unshift(offer);
+      if (back.querySelector('#o-enrol').checked) enrolNetwork(offer);
+      S().ui.offerSel = offer.id;
+      save();
+      toast('Scheme published', offer.name + ' · ' + aud + ' — live in the distributor and retailer apps.');
+      render();
+    }
+  });
+}
+
+function exportOffers(tab) {
+  var o = selectedOffer();
+  if (tab === 'schemes' || !o) {
+    downloadCSV('lux-schemes-offers.csv',
+      ['Scheme ID', 'Name', 'Type', 'Audience', 'From', 'To', 'Measured in',
+       'Distributor target', 'Retailer target', 'Criteria', 'Reward', 'Participants', 'Completed', 'Status'],
+      S().data.offers.map(function (x) {
+        var c = offerCounts(x);
+        return [x.id, x.name, x.type, x.audience, x.from, x.to, x.metric,
+                offerTarget(x, 'Distributor') || '', offerTarget(x, 'Retailer') || '',
+                x.criteria, x.reward, c.total, c.Completed, x.status];
+      }));
+    return;
+  }
+  var ranked = tab === 'ranking';
+  var rows = (ranked ? offerRanked(o) : offerFilteredRows(o)).map(function (p, i) {
+    var row = [o.id, o.name, pName(p), p.refId, p.kind, pSub(p),
+               offerTarget(o, p.kind), p.achieved, offerPct(o, p) + '%',
+               offerState(o, p).key, p.orders, p.joined, p.last];
+    return ranked ? [i + 1].concat(row) : row;
+  });
+  var cols = ['Scheme ID', 'Scheme', 'Participant', 'ID', 'Type', 'Mapped to / region',
+              'Target', 'Achieved', 'Progress', 'Status', 'Orders', 'Enrolled on', 'Last activity'];
+  downloadCSV('lux-' + o.id.toLowerCase() + '-' + (ranked ? 'leaderboard' : 'completion') + '.csv',
+    ranked ? ['Rank'].concat(cols) : cols, rows);
+}
+
+/* ========================================================================= */
 /* ================================ ROUTER ================================= */
 /* ========================================================================= */
 function renderRoute(route, id) {
@@ -1744,6 +2101,7 @@ function renderRoute(route, id) {
     case 'map':        return viewMap();
     case 'rewards':    return viewRewards();
     case 'credit':     return viewCredit();
+    case 'offers':     return viewOffers();
     case 'sales-team': return id ? viewSalesPerson(id) : viewSalesTeam();
     case 'users':      return viewUsers();
     case 'reports':    return id ? viewReport(id) : viewReports();
@@ -1777,6 +2135,19 @@ function handleClick(e, up) {
   }
   if ((n = up('data-redeem-ok'))) { e.preventDefault(); decideRedemption(n.getAttribute('data-redeem-ok'), true); return true; }
   if ((n = up('data-redeem-no'))) { e.preventDefault(); decideRedemption(n.getAttribute('data-redeem-no'), false); return true; }
+
+  if ((n = up('data-offer-tab'))) { S().ui.offerTab = n.getAttribute('data-offer-tab'); render(); return true; }
+  if ((n = up('data-offer-aud'))) { S().ui.offerAud = n.getAttribute('data-offer-aud'); render(); return true; }
+  if ((n = up('data-offer-track'))) {
+    e.preventDefault();
+    S().ui.offerSel = n.getAttribute('data-offer-track');
+    S().ui.offerTab = 'completion';
+    S().ui.offerAud = 'all';
+    S().ui.offerQ = '';
+    render(); return true;
+  }
+  if ((n = up('data-offer-export'))) { e.preventDefault(); exportOffers(n.getAttribute('data-offer-export')); return true; }
+  if (e.target.id === 'btn-add-offer') { e.preventDefault(); createOffer(); return true; }
 
   if ((n = up('data-credit-kind'))) { S().ui.creditKind = n.getAttribute('data-credit-kind'); render(); return true; }
   if ((n = up('data-credit-edit'))) { e.preventDefault(); editCreditLimit(n.getAttribute('data-credit-edit')); return true; }
@@ -1815,6 +2186,7 @@ function handleClick(e, up) {
 
 function handleInput(t) {
   if (t.id === 'reward-q') { S().ui.rewardQ = t.value; return 'reward-q'; }
+  if (t.id === 'offer-q')  { S().ui.offerQ  = t.value; return 'offer-q'; }
   if (t.id === 'credit-q') { S().ui.creditQ = t.value; return 'credit-q'; }
   if (t.id === 'st-q')     { S().ui.stQ     = t.value; return 'st-q'; }
   if (t.id === 'user-q')   { S().ui.userQ   = t.value; return 'user-q'; }
@@ -1828,6 +2200,7 @@ function handleChange(t) {
     case 'map-status':  ui.mapStatus = t.value; break;
     case 'map-brand':   ui.mapBrand = t.value; break;
     case 'map-gaps':    ui.mapGaps = t.checked; break;
+    case 'offer-sel':   ui.offerSel = t.value; ui.offerAud = 'all'; ui.offerQ = ''; break;
     case 'reward-type': ui.rewardType = t.value; break;
     case 'credit-risk': ui.creditRisk = t.value; break;
     case 'st-role':     ui.stRole = t.value; break;
