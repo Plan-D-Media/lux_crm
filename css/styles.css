@@ -563,6 +563,30 @@ body.role-limited .topbar{box-shadow:inset 0 -3px 0 var(--amber-bg)}
 .leaflet-popup-content .mp-low{background:var(--grey-bg);color:var(--ink-2)}
 .leaflet-container{font-family:var(--font)}
 
+/* ------------------- beat radius pins (map demo view) ------------------- */
+.lux-bpin{background:none;border:0}
+.bpin{
+  display:grid;place-items:center;border-radius:50%;border:2.5px solid #fff;
+  color:#fff;box-shadow:0 3px 10px rgba(16,16,24,.3);cursor:pointer;
+}
+.bpin svg{width:58%;height:58%;fill:currentColor;display:block}
+.bpin-sp{
+  width:42px;height:42px;background:var(--maroon-900);
+  box-shadow:0 0 0 6px rgba(135,15,42,.16),0 3px 12px rgba(16,16,24,.35);
+}
+.bpin-di{width:34px;height:34px;border-radius:11px;background:var(--maroon)}
+.bpin-re{width:28px;height:28px;background:#fff;border-color:var(--maroon);color:var(--maroon)}
+.bpin.is-out{background:#9A9AA0;color:#fff;box-shadow:0 2px 7px rgba(16,16,24,.22)}
+.bpin-re.is-out{background:#fff;border-color:#9A9AA0;color:#9A9AA0}
+.map-legend .lg-sp{background:var(--maroon-900);box-shadow:0 0 0 3px rgba(135,15,42,.18)}
+.map-legend .lg-di{background:var(--maroon);border-radius:4px;width:14px;height:14px}
+.map-legend .lg-re{background:#fff;border:2px solid var(--maroon)}
+.map-legend .lg-out{background:#9A9AA0}
+.map-legend .lg-ring{
+  background:rgba(163,0,44,.08);border:1.5px dashed var(--maroon);
+  width:14px;height:14px;
+}
+
 /* -------------------------------- tree view ----------------------------- */
 .tree-node{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .tree-head{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;background:#fff}

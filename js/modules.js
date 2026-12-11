@@ -150,7 +150,16 @@ function mapFilteredDistributors() {
   });
 }
 
+/* the view switcher, shared by the map, tree and beat views */
+function mapChips() {
+  var v = S().ui.mapView;
+  return '<button class="chip' + (v === 'map' ? ' is-active' : '') + '" data-mapview="map">Map view</button>' +
+         '<button class="chip' + (v === 'tree' ? ' is-active' : '') + '" data-mapview="tree">Tree view</button>' +
+         '<button class="chip' + (v === 'beat' ? ' is-active' : '') + '" data-mapview="beat">Beat radius</button>';
+}
+
 function viewMap() {
+  if (S().ui.mapView === 'beat') return viewBeat();
   var ui = S().ui, d = S().data;
   var dists = mapFilteredDistributors(), rets = mapFilteredRetailers();
   var activeCount = rets.filter(function (r) { return r.status === 'Active'; }).length;
@@ -171,8 +180,7 @@ function viewMap() {
         }).join('') + '</select>' +
       '<label class="chk"><input type="checkbox" id="map-gaps"' + (ui.mapGaps ? ' checked' : '') + '> Coverage gaps</label>' +
       '<span class="spacer"></span>' +
-      '<button class="chip' + (ui.mapView === 'map' ? ' is-active' : '') + '" data-mapview="map">Map view</button>' +
-      '<button class="chip' + (ui.mapView === 'tree' ? ' is-active' : '') + '" data-mapview="tree">Tree view</button>' +
+      mapChips() +
     '</div>';
 
   var head =
@@ -286,6 +294,23 @@ function mapSidePanel(distId) {
 }
 
 var mapRaf = 0;
+/* Leaflet needs a laid-out container with a real height before any layer is
+   added, otherwise the SVG renderer has no bounds and circles throw. Wait
+   for layout rather than building into a 0-height box. */
+function whenLaidOut(canvasId, build) {
+  if (mapRaf) cancelAnimationFrame(mapRaf);
+  var tries = 0;
+  (function waitForLayout() {
+    var node = document.getElementById(canvasId);
+    if (!node) return;
+    if (node.clientHeight < 40 && tries++ < 20) {
+      mapRaf = requestAnimationFrame(waitForLayout);
+      return;
+    }
+    build(node);
+  })();
+}
+
 function mountMap() {
   var el = document.getElementById('map-canvas');
   if (!el) return;
@@ -295,20 +320,7 @@ function mountMap() {
     return;
   }
   killMap();
-  /* Leaflet needs a laid-out container with a real height before any layer is
-     added, otherwise the SVG renderer has no bounds and circles throw. Wait
-     for layout rather than building into a 0-height box. */
-  if (mapRaf) cancelAnimationFrame(mapRaf);
-  var tries = 0;
-  (function waitForLayout() {
-    var node = document.getElementById('map-canvas');
-    if (!node) return;
-    if (node.clientHeight < 40 && tries++ < 20) {
-      mapRaf = requestAnimationFrame(waitForLayout);
-      return;
-    }
-    buildMap(node);
-  })();
+  whenLaidOut('map-canvas', buildMap);
 }
 
 function buildMap(el) {
@@ -415,6 +427,280 @@ function selectDistributorOnMap(distId, quiet) {
   }
   var side = document.getElementById('map-side');
   if (side) side.innerHTML = mapSidePanel(distId);
+}
+
+/* ------------------------------ beat radius -----------------------------
+   Demo view on the same screen: one sales person at the centre of a 50 km
+   service radius, with the distributors and retailers that fall inside and
+   around that circle. Mock data only — it reads data.beatRadius plus the
+   records already plotted on the map view, and writes nothing back.      */
+function beatCfg() {
+  return S().data.beatRadius ||
+    { officerId: '', base: '—', city: '—', at: [22.5645, 88.3433], radiusKm: 50, extra: [] };
+}
+function beatOfficer() { return ST(beatCfg().officerId); }
+
+/* great-circle distance in km between two [lat, lng] pairs */
+function kmBetween(a, b) {
+  var EARTH_KM = 6371, rad = Math.PI / 180;
+  var dLat = (b[0] - a[0]) * rad, dLng = (b[1] - a[1]) * rad;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/* Who the pin answers to. A retailer belongs to the sales officer who carries
+   it; a distributor belongs to the ASM over that territory. Falls back to
+   whoever holds the mapping at all. */
+function beatOwnerId(kind, id, distributorId) {
+  var team = S().data.salesTeam, i, p;
+  if (kind === 'Retailer') {
+    for (i = team.length - 1; i >= 0; i--) {
+      p = team[i];
+      if (p.retailerIds && p.retailerIds.indexOf(id) !== -1) return p.id;
+    }
+  }
+  var want = kind === 'Retailer' ? distributorId : id;
+  for (i = 0; i < team.length; i++) {
+    p = team[i];
+    if (p.role === 'ASM' && p.distributorIds && p.distributorIds.indexOf(want) !== -1) return p.id;
+  }
+  for (i = 0; i < team.length; i++) {
+    p = team[i];
+    if (p.distributorIds && p.distributorIds.indexOf(want) !== -1) return p.id;
+  }
+  return null;
+}
+function beatOwnerName(officerId) { var p = ST(officerId); return p ? p.name : 'Unassigned'; }
+
+/* Every point this view plots: the real network near the beat centre plus the
+   seeded mock outlets. Anything past 2.2x the radius is off this frame — the
+   North Bengal, Bihar and Jharkhand network sits hundreds of km away. */
+function beatPoints() {
+  var cfg = beatCfg(), d = S().data, out = [], limit = cfg.radiusKm * 2.2;
+  function add(p) { if (p.km <= limit) out.push(p); }
+
+  d.distributors.forEach(function (x) {
+    var ll = d.geo[x.id]; if (!ll) return;
+    add({ id: x.id, kind: 'Distributor', name: x.name, city: x.city, at: ll,
+          km: kmBetween(cfg.at, ll), officerId: beatOwnerId('Distributor', x.id),
+          href: '#/distributors/' + x.id });
+  });
+  d.retailers.forEach(function (r) {
+    var ll = d.geo[r.id]; if (!ll) return;
+    add({ id: r.id, kind: 'Retailer', name: r.shop, city: r.city, at: ll,
+          km: kmBetween(cfg.at, ll), officerId: beatOwnerId('Retailer', r.id, r.distributorId),
+          href: '#/retailers/' + r.id });
+  });
+  (cfg.extra || []).forEach(function (x) {
+    add({ id: x.id, kind: x.kind, name: x.name, city: x.city, at: x.at,
+          km: kmBetween(cfg.at, x.at), officerId: x.officerId, href: null });
+  });
+
+  out.forEach(function (p) { p.inside = p.km <= cfg.radiusKm; });
+  return out.sort(function (a, b) { return a.km - b.km; });
+}
+function beatCounts(pts) {
+  var c = { dist: 0, ret: 0, inside: 0, outside: 0, total: pts.length };
+  pts.forEach(function (p) {
+    if (!p.inside) { c.outside++; return; }
+    c.inside++;
+    if (p.kind === 'Distributor') c.dist++; else c.ret++;
+  });
+  return c;
+}
+
+/* one icon per type: sales person, distributor, retailer */
+var BEAT_GLYPH = {
+  'Sales person': '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/>' +
+                  '<path d="M12 12.6c-3.6 0-6.5 2.1-6.5 4.7V20h13v-2.7c0-2.6-2.9-4.7-6.5-4.7Z"/></svg>',
+  'Distributor':  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8.1V21h19V8.1L12 3Z" opacity=".55"/>' +
+                  '<path d="M8.4 12.4h7.2V21H8.4v-8.6Z"/></svg>',
+  'Retailer':     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18V8H3V4.5Z"/>' +
+                  '<path d="M4.6 9.6h14.8V20H4.6V9.6Zm3.1 2.6v4.3h4.1v-4.3H7.7Z"/></svg>'
+};
+function beatPinClass(kind) {
+  return kind === 'Sales person' ? 'bpin-sp' : kind === 'Distributor' ? 'bpin-di' : 'bpin-re';
+}
+function beatIcon(kind, outside) {
+  var size = kind === 'Sales person' ? 42 : kind === 'Distributor' ? 34 : 28;
+  return L.divIcon({
+    className: 'lux-bpin',
+    html: '<span class="bpin ' + beatPinClass(kind) + (outside ? ' is-out' : '') + '">' +
+          (BEAT_GLYPH[kind] || '') + '</span>',
+    iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+  });
+}
+
+function beatRing(p) {
+  var cfg = beatCfg();
+  return '<span class="mp-status ' + (p.inside ? 'mp-active' : 'mp-low') + '">' +
+    num(Math.round(p.km)) + ' km from base · ' +
+    (p.inside ? 'inside' : 'outside') + ' the ' + cfg.radiusKm + ' km radius</span>';
+}
+function beatPopup(p) {
+  return '<div class="mp"><strong>' + esc(p.name) + '</strong>' +
+    '<span>Type: ' + esc(p.kind) + '</span>' +
+    '<span>City: ' + esc(p.city) + '</span>' +
+    '<span>Sales person: <b>' + esc(beatOwnerName(p.officerId)) + '</b></span>' +
+    beatRing(p) +
+    (p.href ? '<a href="' + p.href + '">View ' +
+      (p.kind === 'Distributor' ? 'distributor' : 'retailer') + ' →</a>' : '') +
+    '</div>';
+}
+function beatCentrePopup(c) {
+  var cfg = beatCfg(), p = beatOfficer();
+  return '<div class="mp"><strong>' + esc(p ? p.name : 'Sales person') + '</strong>' +
+    '<span>Type: Sales person</span>' +
+    '<span>City: ' + esc(cfg.city) + '</span>' +
+    '<span>Beat: ' + esc(p ? p.beat : '—') + '</span>' +
+    '<span>Base: ' + esc(cfg.base) + '</span>' +
+    '<span class="mp-status mp-active">' + num(c.dist) + ' distributors · ' +
+      num(c.ret) + ' retailers within ' + cfg.radiusKm + ' km</span>' +
+    (p ? '<a href="#/sales-team/' + p.id + '">View sales person →</a>' : '') +
+    '</div>';
+}
+
+function viewBeat() {
+  var cfg = beatCfg(), officer = beatOfficer(), pts = beatPoints(), c = beatCounts(pts);
+
+  var head =
+    '<div class="page-head"><div><h1>Distributor – Retailer Map</h1>' +
+      '<p>Beat radius demo — one sales person at the centre of a ' + cfg.radiusKm +
+      ' km service radius, with the distributors and retailers inside and around it.</p></div></div>' +
+    '<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">' +
+      kpi('Sales person', esc(officer ? officer.name : '—'),
+          officer ? officer.id + ' · ' + esc(officer.role) + ' · ' + esc(officer.beat) : 'Not seeded') +
+      kpi('Distributors within ' + cfg.radiusKm + ' km', num(c.dist), 'Inside the shaded circle') +
+      kpi('Retailers within ' + cfg.radiusKm + ' km', num(c.ret), 'Inside the shaded circle') +
+      kpi('Plotted outside', num(c.outside), 'Nearby, beyond the radius') +
+    '</div>';
+
+  return head +
+    '<div class="card mb16"><div class="card-head"><div class="filters">' +
+        '<span class="t-sub">Centred on ' + esc(officer ? officer.name : 'the beat office') +
+        ' · ' + esc(cfg.base) + '</span>' +
+        '<span class="spacer"></span>' + mapChips() +
+      '</div></div>' +
+      '<div class="map-wrap">' +
+        '<div id="beat-canvas" class="map-canvas"></div>' +
+        '<aside class="map-side">' + beatSidePanel(officer, c, cfg) + '</aside>' +
+      '</div>' +
+      '<div class="card-body map-legend">' +
+        '<span class="lg"><i class="lg-sp"></i> Sales person (beat centre)</span>' +
+        '<span class="lg"><i class="lg-di"></i> Distributor</span>' +
+        '<span class="lg"><i class="lg-re"></i> Retailer</span>' +
+        '<span class="lg"><i class="lg-out"></i> Outside the radius</span>' +
+        '<span class="lg"><i class="lg-ring"></i> ' + cfg.radiusKm + ' km service radius</span>' +
+      '</div>' +
+    '</div>' + beatTable(pts, cfg);
+}
+
+function beatSidePanel(officer, c, cfg) {
+  if (!officer) {
+    return '<div class="map-side-empty"><strong>No sales person seeded</strong>' +
+      '<p>The demo beat needs a sales person in the team list to centre on.</p></div>';
+  }
+  return '<div class="map-side-card">' +
+    '<div class="map-side-top"><div class="id-av">' + ini(officer.name) + '</div>' +
+      '<div><h3>' + esc(officer.name) + '</h3><span>' + officer.id + ' · ' + esc(officer.role) + '</span></div></div>' +
+    '<div class="kv">' +
+      kv('Beat', esc(officer.beat)) +
+      kv('Base location', esc(cfg.base)) +
+      kv('Service radius', cfg.radiusKm + ' km') +
+      kv('Distributors within radius', '<span class="t-strong">' + num(c.dist) + '</span>') +
+      kv('Retailers within radius', '<span class="t-strong">' + num(c.ret) + '</span>') +
+      kv('Outlets inside radius', num(c.inside)) +
+      kv('Plotted outside radius', num(c.outside)) +
+      kv('Mobile', esc(mask(officer.mobile))) +
+    '</div>' +
+    '<a class="btn btn-primary btn-block" style="margin:0 16px 16px;width:calc(100% - 32px);height:42px" ' +
+      'href="#/sales-team/' + officer.id + '">View sales person</a>' +
+  '</div>';
+}
+
+function beatKindPill(kind) {
+  return '<span class="pill ' + (kind === 'Distributor' ? 'pill-maroon' : 'pill-blue') + '">' + esc(kind) + '</span>';
+}
+function beatTable(pts, cfg) {
+  return '<div class="card"><div class="card-head"><h2>Outlets around this beat</h2>' +
+    '<span class="sub">Sorted by distance from the beat centre</span>' +
+    '<span class="spacer"></span>' + SAMPLE_TAG + '</div>' +
+    '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>City</th>' +
+    '<th class="num">Distance</th><th>Assigned sales person</th><th>Radius</th></tr></thead><tbody>' +
+    (pts.length ? pts.map(function (p) {
+      return '<tr><td class="t-strong">' +
+          (p.href ? '<a class="link" href="' + p.href + '">' + esc(p.name) + '</a>' : esc(p.name)) + '</td>' +
+        '<td>' + beatKindPill(p.kind) + '</td>' +
+        '<td class="t-sub">' + esc(p.city) + '</td>' +
+        '<td class="num">' + num(Math.round(p.km)) + ' km</td>' +
+        '<td>' + esc(beatOwnerName(p.officerId)) + '</td>' +
+        '<td><span class="pill ' + (p.inside ? 'pill-green' : 'pill-grey') + '">' +
+          (p.inside ? 'Inside ' + cfg.radiusKm + ' km' : 'Outside') + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="t-sub">Nothing plotted around this beat.</td></tr>') +
+    '</tbody></table></div></div>';
+}
+
+function mountBeat() {
+  var el = document.getElementById('beat-canvas');
+  if (!el) return;
+  if (typeof L === 'undefined') {
+    el.innerHTML = '<div class="empty">Leaflet could not be loaded (no internet connection). ' +
+      'The summary card and the outlet list below still work.</div>';
+    return;
+  }
+  killMap();
+  whenLaidOut('beat-canvas', buildBeat);
+}
+
+function buildBeat(el) {
+  var cfg = beatCfg(), pts = beatPoints(), c = beatCounts(pts), officer = beatOfficer();
+
+  mapInstance = L.map(el, { scrollWheelZoom: true, zoomControl: true }).setView(cfg.at, 9);
+  mapInstance.invalidateSize(false);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(mapInstance);
+
+  mapLayers = { ring: L.layerGroup().addTo(mapInstance), pins: L.layerGroup().addTo(mapInstance) };
+
+  var ring = null;
+  try {
+    ring = L.circle(cfg.at, {
+      radius: cfg.radiusKm * 1000, color: '#870F2A', weight: 1.5, dashArray: '7 6',
+      fillColor: '#A3002C', fillOpacity: 0.06
+    });
+    ring.addTo(mapLayers.ring);
+  } catch (e) { ring = null; /* renderer not ready — pins still plot */ }
+
+  pts.forEach(function (p) {
+    L.marker(p.at, {
+      icon: beatIcon(p.kind, !p.inside),
+      zIndexOffset: p.kind === 'Distributor' ? 400 : 200
+    }).addTo(mapLayers.pins)
+      .bindTooltip(esc(p.name) + ' · ' + p.kind, { direction: 'top', offset: [0, -14] })
+      .bindPopup(beatPopup(p));
+  });
+
+  L.marker(cfg.at, { icon: beatIcon('Sales person', false), zIndexOffset: 900 })
+    .addTo(mapLayers.pins)
+    .bindTooltip((officer ? esc(officer.name) : 'Sales person') + ' · beat centre',
+                 { direction: 'top', offset: [0, -20] })
+    .bindPopup(beatCentrePopup(c));
+
+  try {
+    var b = L.latLngBounds([cfg.at]);
+    if (ring) b.extend(ring.getBounds());
+    pts.forEach(function (p) { b.extend(p.at); });
+    mapInstance.fitBounds(b.pad(0.04));
+  } catch (e) { mapInstance.setView(cfg.at, 9); }
+
+  var inst = mapInstance;
+  setTimeout(function () {
+    if (mapInstance !== inst || !alive(inst)) return;
+    try { inst.invalidateSize(); } catch (e) {}
+  }, 120);
 }
 
 /* ========================================================================= */
@@ -2111,6 +2397,7 @@ function renderRoute(route, id) {
 
 function mount(route) {
   if (route === 'map' && S().ui.mapView === 'map') mountMap();
+  else if (route === 'map' && S().ui.mapView === 'beat') mountBeat();
   else killMap();
 }
 

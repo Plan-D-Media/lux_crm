@@ -579,6 +579,34 @@ var LUX_SEED = (function () {
     { name: 'Dhanbad – Bokaro',           at: [23.7957, 86.4304], radius: 13000, nearest: 'LX-D-78271', potential: 190000, note: 'Ranchi Apparel Hub is on credit hold; territory unserved.' }
   ];
 
+  /* --------------------------------------------------- beat radius (demo)
+     Demo view on the network map: one sales person at the centre of a 50 km
+     service radius. The Kolkata and Howrah records above already sit inside
+     that circle; these extra mock outlets fill the ring so the view shows
+     coverage both just inside and just outside the radius. Demo data only,
+     read by the map's beat view and by nothing else.                      */
+  var BEAT_RADIUS = {
+    officerId: 'ST-04',
+    base: 'Lux beat office · Esplanade, Kolkata',
+    city: 'Kolkata',
+    at: [22.5645, 88.3433],
+    radiusKm: 50,
+    extra: [
+      { id: 'BD-201', kind: 'Distributor', name: 'Kalyani Hosiery Depot',      city: 'Kalyani',         officerId: 'ST-04', at: [22.9750, 88.4344] },
+      { id: 'BD-202', kind: 'Distributor', name: 'Memari Textile Agencies',    city: 'Memari',          officerId: 'ST-02', at: [23.1800, 88.1200] },
+      { id: 'BR-301', kind: 'Retailer',    name: 'Barrackpore Vastra Bhandar', city: 'Barrackpore',     officerId: 'ST-07', at: [22.7600, 88.3700] },
+      { id: 'BR-302', kind: 'Retailer',    name: 'Chandannagar Fashion Mart',  city: 'Chandannagar',    officerId: 'ST-07', at: [22.8700, 88.3639] },
+      { id: 'BR-303', kind: 'Retailer',    name: 'Sonarpur Cloth House',       city: 'Sonarpur',        officerId: 'ST-08', at: [22.4300, 88.4300] },
+      { id: 'BR-304', kind: 'Retailer',    name: 'Diamond Harbour Garments',   city: 'Diamond Harbour', officerId: 'ST-08', at: [22.1911, 88.1888] },
+      { id: 'BR-305', kind: 'Retailer',    name: 'Uluberia Hosiery Corner',    city: 'Uluberia',        officerId: 'ST-09', at: [22.4700, 88.1100] },
+      { id: 'BR-306', kind: 'Retailer',    name: 'Ranaghat Hosiery Hub',       city: 'Ranaghat',        officerId: 'ST-02', at: [23.1800, 88.5500] },
+      { id: 'BR-307', kind: 'Retailer',    name: 'Haldia Dress Point',         city: 'Haldia',          officerId: 'ST-02', at: [22.0667, 88.0698] },
+      { id: 'BR-308', kind: 'Retailer',    name: 'Kalna Vastra Kendra',        city: 'Kalna',           officerId: 'ST-02', at: [23.2200, 88.3700] },
+      { id: 'BR-309', kind: 'Retailer',    name: 'Arambagh Cloth Centre',      city: 'Arambagh',        officerId: 'ST-02', at: [22.8800, 87.7800] },
+      { id: 'BR-310', kind: 'Retailer',    name: 'Bongaon Vastralaya',         city: 'Bongaon',         officerId: 'ST-02', at: [23.0400, 88.8300] }
+    ]
+  };
+
   /* ------------------------------------------------------------ reward rules */
   var REWARD_RULES = [
     { id: 'RL-01', name: 'Base earn rate',        basis: 'Per ₹ value', value: '1 point per ₹100', applies: 'All brands',     scope: 'All retailers',          status: 'Active', from: '1 Apr 2026' },
@@ -784,9 +812,10 @@ var LUX_SEED = (function () {
   var MONTH_LABELS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   return {
-    version: 6,
+    version: 7,
     geo: GEO,
     coverageGaps: COVERAGE_GAPS,
+    beatRadius: BEAT_RADIUS,
     rewardRules: REWARD_RULES,
     redemptions: REDEMPTIONS,
     pointValue: POINT_VALUE,
